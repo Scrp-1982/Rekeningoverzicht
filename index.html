@@ -80,6 +80,9 @@ input[type=checkbox]{width:22px;height:22px;min-height:0;accent-color:var(--acc)
 .toast.on{opacity:1}
 .empty{padding:28px;border:1px solid var(--line);border-radius:14px;max-width:640px}
 .login{max-width:380px;display:grid;gap:12px}
+.qr{width:200px;height:200px;background:#fff;padding:10px;border-radius:10px;border:1px solid var(--line)}
+.code{font:600 22px/1 "Inter Tight",sans-serif;letter-spacing:.2em;max-width:200px}
+code{overflow-wrap:anywhere;background:var(--soft);padding:2px 6px;border-radius:4px}
 .login label{display:grid;gap:4px;font-size:14px;color:var(--mut)}
 .err{color:var(--neg);font-size:14px;min-height:1.2em;margin:0}
 details summary{cursor:pointer;color:var(--mut);padding:6px 0}
@@ -104,8 +107,7 @@ html{scroll-padding-top:72px}
 <a href="#inlezen" data-tab="inlezen">Screenshots inlezen</a>
 <a href="#transacties" data-tab="transacties">Transacties</a>
 <a href="#categorieen" data-tab="categorieen">Categorieën</a>
-<span class="sp"></span>
-<button class="ghost" data-act="logout">Uitloggen</button>
+<a href="#account" data-tab="account">Account</a>
 </div></nav>
 <main class="band"><div class="wrap" id="view"></div></main>
 <footer id="versie"></footer>
@@ -114,7 +116,7 @@ html{scroll-padding-top:72px}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 {
-const VERSIE='2026-12-04.5';
+const VERSIE='2026-12-04.6';
 const SUPABASE_URL='https://ifumjocqapnpykkbvuql.supabase.co';
 const SUPABASE_KEY='sb_publishable_D0LYm97BaNzOBZmooCl3Gg_mMVId9-2';
 const FUNCTIE='afschrift-lezen';
@@ -146,7 +148,7 @@ const NOCAT='Zonder categorie';
 const DEF=['50+ Mobiel','ASR','Belastingdienst','Dela','DPG Media','Eigen Rekening','Eneco','Energiewacht','Essent','Hostnet','HVV Tubantia','Interpolis Zorg','KPN','Netflix','NH1816 verz','Postcodeloterij','Rabo kosten','Verzekering','Vitens','Vriendenkring','VW Lease','Ziggo'];
 
 const sb=window.supabase?window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY):null;
-const S={user:null,ready:false,cats:[],posts:[],tx:[],rules:[],byM:{},year:NOW.getFullYear(),tm:TODAY.slice(0,7),tab:'overzicht',pend:[],shots:[],done:0,busy:false};
+const S={user:null,ready:false,mfaCode:false,factors:[],enroll:null,zeker:null,cats:[],posts:[],tx:[],rules:[],byM:{},year:NOW.getFullYear(),tm:TODAY.slice(0,7),tab:'overzicht',pend:[],shots:[],done:0,busy:false};
 
 let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),4000)}
 const fout=(wat,e)=>toast(`${wat} lukte niet: ${e?.message||e||'onbekende fout'}`);
@@ -249,6 +251,7 @@ function analyse(){
 function renderBand(A){
   const b=$('#band');
   if(!S.user){b.innerHTML='<div class="big">Inloggen</div><p class="sub">Je vaste lasten en inkomsten per maand, op één plek.</p>';return}
+  if(S.mfaCode){b.innerHTML='<div class="big">Code invoeren</div><p class="sub">Tweestapsverificatie staat aan voor je account.</p>';return}
   if(!S.ready){b.innerHTML='<div class="big">Laden…</div>';return}
   if(!A.D){
     b.innerHTML=`<p class="lead">Aan de slag</p><div class="big">Wat gaat eruit en wat komt erin?</div>
@@ -376,6 +379,27 @@ function vCategorieen(A){
   ${S.rules.length?`<details><summary>Bekijk koppelingen</summary><table><tbody>${S.rules.slice().sort((a,b)=>a.sleutel.localeCompare(b.sleutel)).map(x=>`<tr><td>${esc(x.sleutel)}</td><td>${esc(postById(x.subcategorie_id)?.n||'onbekend')}</td><td class="m">${esc(catOf(postById(x.subcategorie_id)))}</td><td><button class="ghost" data-delrule="${x.id}">Vergeet</button></td></tr>`).join('')}</tbody></table></details>`:''}</div>`;
 }
 
+/* ---------- account ---------- */
+async function laadFactors(){const{data}=await sb.auth.mfa.listFactors();S.factors=(data?.totp||[]).filter(f=>f.status==='verified')}
+function vAccount(){
+  let mfa;
+  if(S.factors.length)mfa=`<p>Tweestapsverificatie <strong>staat aan</strong>. Na je wachtwoord vraagt de app om de code uit je authenticator-app, en zonder die code geeft de database niets vrij.</p>
+    ${S.factors.map(f=>`<div class="row"><span class="tag">${esc(f.friendly_name||'Authenticator')}</span><button class="ghost" data-unenroll="${esc(f.id)}">${S.zeker===f.id?'Zeker weten? Klik nogmaals om uit te zetten':'Uitzetten'}</button></div>`).join('')}`;
+  else if(S.enroll)mfa=`<ol><li>Open je authenticator-app (bijvoorbeeld Google Authenticator, Microsoft Authenticator of je wachtwoordmanager) en scan deze QR-code.</li><li>Lukt scannen niet, voer dan deze sleutel handmatig in: <code>${esc(S.enroll.secret)}</code></li><li>Vul de code van 6 cijfers in die de app toont.</li></ol>
+    <img class="qr" src="${esc(S.enroll.qr)}" alt="QR-code voor je authenticator-app">
+    <form class="row" id="enrollForm" style="margin-top:14px"><input class="code" id="enrollCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" aria-label="Code"><button class="pri" type="submit">Bevestigen</button><button class="ghost" type="button" data-act="enrollStop">Annuleren</button></form>
+    <p class="err" id="enrollErr"></p>`;
+  else mfa=`<p>Met tweestapsverificatie heb je naast je wachtwoord ook een code uit een authenticator-app op je telefoon nodig. Iemand die alleen je wachtwoord kent, komt dan niet bij je gegevens.</p><button class="pri" data-act="enroll">Tweestapsverificatie instellen</button>`;
+  return`<div class="sec"><h2>Account</h2><p class="hint">Ingelogd als ${esc(S.user?.email||'')}.</p></div>
+  <div class="sec" style="max-width:640px"><h2>Tweestapsverificatie</h2>${mfa}</div>
+  <div class="sec"><button data-act="logout">Uitloggen</button></div>`;
+}
+function vMfaCode(){
+  return`<form class="login" id="mfaForm"><h2>Code invoeren</h2><p class="hint">Open je authenticator-app en vul de code van 6 cijfers in.</p>
+  <input class="code" id="mfaCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" aria-label="Code" autofocus>
+  <p class="err" id="mfaErr"></p><button class="pri" type="submit">Bevestigen</button><button class="ghost" type="button" data-act="logout">Uitloggen</button></form>`;
+}
+
 /* ---------- inloggen ---------- */
 function vLogin(){
   return`<form class="login" id="login"><h2>Inloggen</h2>
@@ -391,15 +415,16 @@ function render(){
   $('#nav').hidden=!S.user;
   if(!sb){$('#view').innerHTML='<p class="err">De verbinding met Supabase kon niet geladen worden. Controleer je internet en herlaad de pagina.</p>';return}
   if(!S.user){renderBand(null);$('#view').innerHTML=vLogin();return}
+  if(S.mfaCode){$('#nav').hidden=true;renderBand(null);$('#view').innerHTML=vMfaCode();return}
   const A=analyse();
   renderBand(A);
   for(const a of document.querySelectorAll('#tabs a'))a.dataset.tab===S.tab?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current');
   const v=$('#view');
   if(!S.ready){v.innerHTML='<p class="hint">Gegevens laden…</p>';return}
-  v.innerHTML=S.tab==='inlezen'?vInlezen():S.tab==='transacties'?vTransacties():S.tab==='categorieen'?vCategorieen(A):vOverzicht(A);
+  v.innerHTML=S.tab==='account'?vAccount():S.tab==='inlezen'?vInlezen():S.tab==='transacties'?vTransacties():S.tab==='categorieen'?vCategorieen(A):vOverzicht(A);
   if(fid){const el=document.getElementById(fid);if(el)try{el.focus({preventScroll:true})}catch(e){}}
 }
-const TABS=['overzicht','inlezen','transacties','categorieen'];
+const TABS=['overzicht','inlezen','transacties','categorieen','account'];
 function go(t){S.tab=t;try{if(location.hash!=='#'+t)history.replaceState(null,'','#'+t)}catch(e){}render();window.scrollTo({top:0})}
 
 /* ---------- screenshots ---------- */
@@ -481,6 +506,16 @@ document.addEventListener('click',async e=>{
   const a=e.target.closest('[data-act]');
   if(a){const act=a.dataset.act;
     if(act==='logout'){await sb.auth.signOut();return}
+    if(act==='enroll'){
+      try{
+        const{data:l}=await sb.auth.mfa.listFactors();
+        for(const f of(l?.all||[]).filter(f=>f.status!=='verified'))await sb.auth.mfa.unenroll({factorId:f.id});
+        const{data,error}=await sb.auth.mfa.enroll({factorType:'totp',friendlyName:'Rekeningoverzicht '+TODAY+' '+Date.now().toString(36)});
+        if(error)throw error;
+        S.enroll={id:data.id,qr:data.totp.qr_code,secret:data.totp.secret};render();
+      }catch(err){fout('Instellen',err)}
+      return}
+    if(act==='enrollStop'){if(S.enroll)await sb.auth.mfa.unenroll({factorId:S.enroll.id}).catch(()=>{});S.enroll=null;render();return}
     if(act==='read')readShots();
     else if(act==='clearShots'){S.shots.forEach(s=>URL.revokeObjectURL(s.url));S.shots=[];render()}
     else if(act==='all'){S.pend.forEach(r=>r.on=true);render()}
@@ -506,6 +541,14 @@ document.addEventListener('click',async e=>{
     const{error}=await sb.from('categorieen').delete().eq('id',dc.dataset.delcat);
     if(error)return fout('Verwijderen',error);
     S.cats=S.cats.filter(c=>c.id!==dc.dataset.delcat);render();return}
+  const ue=e.target.closest('[data-unenroll]');if(ue){
+    const id=ue.dataset.unenroll;
+    if(S.zeker!==id){S.zeker=id;render();return}
+    S.zeker=null;
+    const{error}=await sb.auth.mfa.unenroll({factorId:id});
+    if(error)return fout('Uitzetten',error);
+    await sb.auth.refreshSession().catch(()=>{});
+    await laadFactors();render();toast('Tweestapsverificatie staat uit.');return}
   const dr=e.target.closest('[data-delrule]');if(dr){
     const{error}=await sb.from('herkenning').delete().eq('id',dr.dataset.delrule);
     if(error)return fout('Vergeten',error);
@@ -558,6 +601,28 @@ document.addEventListener('submit',async e=>{
     if(error)err.textContent='Inloggen lukte niet. Controleer je e-mailadres en wachtwoord.';
     return;
   }
+  if(e.target.id==='mfaForm'){
+    e.preventDefault();const err=$('#mfaErr');err.textContent='';
+    const code=$('#mfaCode').value.replace(/\D/g,'');
+    if(code.length!==6){err.textContent='Vul de 6 cijfers uit je authenticator-app in.';return}
+    try{
+      const{data:f,error:e1}=await sb.auth.mfa.listFactors();if(e1)throw e1;
+      const fac=(f?.totp||[]).find(x=>x.status==='verified');if(!fac)throw new Error('geen authenticator gevonden');
+      const{error}=await sb.auth.mfa.challengeAndVerify({factorId:fac.id,code});
+      if(error){err.textContent='Die code klopt niet of is verlopen. Probeer de volgende code.';return}
+      window.naSessie(S.user);
+    }catch(x){err.textContent='Controleren lukte niet: '+(x.message||x)}
+    return;
+  }
+  if(e.target.id==='enrollForm'){
+    e.preventDefault();const err=$('#enrollErr');err.textContent='';
+    const code=$('#enrollCode').value.replace(/\D/g,'');
+    if(code.length!==6){err.textContent='Vul de 6 cijfers uit je authenticator-app in.';return}
+    const{error}=await sb.auth.mfa.challengeAndVerify({factorId:S.enroll.id,code});
+    if(error){err.textContent='Die code klopt niet of is verlopen. Probeer de volgende code.';return}
+    S.enroll=null;await laadFactors();render();toast('Tweestapsverificatie staat aan.');
+    return;
+  }
   if(e.target.id==='addPost'){
     e.preventDefault();
     const n=$('#newPost').value.trim();if(!n){toast('Geef de subcategorie een naam.');return}
@@ -576,13 +641,20 @@ window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(TABS
 render();
 if(sb){
   let geladenVoor=null;
+  async function naSessie(u){
+    const{data:al}=await sb.auth.mfa.getAuthenticatorAssuranceLevel();
+    if(al&&al.nextLevel==='aal2'&&al.currentLevel!=='aal2'){S.mfaCode=true;S.ready=false;render();setTimeout(()=>$('#mfaCode')?.focus(),50);return}
+    S.mfaCode=false;
+    if(geladenVoor===u.id){render();return}
+    geladenVoor=u.id;S.ready=false;render();
+    await laad();await laadFactors().catch(()=>{});render();
+  }
+  window.naSessie=naSessie;
   sb.auth.onAuthStateChange((_ev,session)=>{
     const u=session?.user||null;
     S.user=u;
-    if(!u){S.ready=false;geladenVoor=null;S.tx=[];S.posts=[];S.cats=[];S.rules=[];S.pend=[];indexTx();render();return}
-    if(geladenVoor===u.id){render();return}
-    geladenVoor=u.id;S.ready=false;render();
-    setTimeout(()=>laad().then(render).catch(e=>{fout('Gegevens laden',e);render()}),0);
+    if(!u){S.ready=false;S.mfaCode=false;geladenVoor=null;S.tx=[];S.posts=[];S.cats=[];S.rules=[];S.pend=[];S.factors=[];S.enroll=null;indexTx();render();return}
+    setTimeout(()=>naSessie(u).catch(e=>{fout('Inloggen',e);render()}),0);
   });
 }
 }
