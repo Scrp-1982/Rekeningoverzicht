@@ -32,6 +32,7 @@ h2{font-size:22px;margin:0 0 4px;line-height:1.2}
 .menu a:hover,.menu a[aria-current=page]{background:var(--soft)}
 .menu button{justify-content:flex-start;text-align:left;border-top:1px solid var(--line);border-radius:0 0 8px 8px;margin-top:4px;padding:12px 14px;min-height:44px}
 .top:has(#band:empty){padding-block:16px}.top:has(#band:empty) .brand{margin-bottom:0}
+.upd{margin:2px 0 0;font-size:13px;color:rgba(255,255,255,.7)}
 .top .lead{margin:0;font-size:17px;color:var(--lime)}
 .big{font-size:clamp(44px,8vw,76px);line-height:1.02;margin:4px 0 6px;font-variant-numeric:tabular-nums}
 .top .sub{margin:0;color:rgba(255,255,255,.78);font-size:15px;max-width:70ch}
@@ -137,7 +138,7 @@ html{scroll-padding-top:72px}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 {
-const VERSIE='2026-12-04.15';
+const VERSIE='2026-12-04.17';
 const SUPABASE_URL='https://ifumjocqapnpykkbvuql.supabase.co';
 const SUPABASE_KEY='sb_publishable_D0LYm97BaNzOBZmooCl3Gg_mMVId9-2';
 const FUNCTIE='afschrift-lezen';
@@ -160,12 +161,12 @@ const parseAmt=s=>{s=String(s??'').replace(/[€\s]/g,'');if(s.includes(','))s=s
 const amtIn=n=>isFinite(n)?Number(n).toFixed(2).replace('.',','):'';
 const STOP=['bv','nv','sepa','incasso','termijn','via','ideal','europese','betaling','overboeking','omschrijving','kenmerk','machtiging'];
 const words=s=>String(s||'').toLowerCase().replace(/[0-9]/g,' ').replace(/[^a-zà-ÿ ]/g,' ').split(/\s+/).filter(w=>w.length>1&&!STOP.includes(w));
-const norm=s=>words(s).slice(0,3).join(' ');
+const norm=s=>words(s).slice(0,5).join(' ');
 const sum=a=>a.reduce((x,y)=>x+y,0);
 const r2=n=>Math.round(n*100)/100;
 const PER={maand:1,kwartaal:3,halfjaar:6,jaar:12};
 const FL={maand:'maandelijks',kwartaal:'per kwartaal',halfjaar:'halfjaarlijks',jaar:'jaarlijks'};
-const NOCAT='Zonder subcategorie';
+const NOCAT='Zonder categorie';const ALG='Algemeen';
 const DEF=['50+ Mobiel','ASR','Belastingdienst','Dela','DPG Media','Eigen Rekening','Eneco','Energiewacht','Essent','Hostnet','HVV Tubantia','Interpolis Zorg','KPN','Netflix','NH1816 verz','Postcodeloterij','Rabo kosten','Verzekering','Vitens','Vriendenkring','VW Lease','Ziggo'];
 
 const sb=window.supabase?window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY):null;
@@ -177,11 +178,11 @@ const fout=(wat,e)=>toast(`${wat} lukte niet: ${e?.message||e||'onbekende fout'}
 /* ---------- gegevens ---------- */
 function indexTx(){S.byM={};for(const t of S.tx)(S.byM[t.d.slice(0,7)]??=[]).push(t)}
 const mapPost=r=>({id:r.id,n:r.naam,c:r.categorie_id,role:r.soort,freq:r.frequentie,b:r.vast_bedrag==null?null:Number(r.vast_bedrag)});
-const mapTx=r=>({id:r.id,d:r.datum,o:r.omschrijving||'',a:Number(r.bedrag),p:r.subcategorie_id});
+const mapTx=r=>({id:r.id,d:r.datum,o:r.omschrijving||'',a:Number(r.bedrag),p:r.subcategorie_id,ca:r.created_at||''});
 async function alleTx(){
   const uit=[];
   for(let van=0;;van+=1000){
-    const{data,error}=await sb.from('transacties').select('id,datum,omschrijving,bedrag,subcategorie_id').order('datum').order('id').range(van,van+999);
+    const{data,error}=await sb.from('transacties').select('id,datum,omschrijving,bedrag,subcategorie_id,created_at').order('datum').order('id').range(van,van+999);
     if(error)throw error;uit.push(...data);if(data.length<1000)break;
   }
   return uit;
@@ -195,18 +196,21 @@ async function laad(){
   ]);
   for(const r of[c,p,h])if(r.error)throw r.error;
   S.cats=c.data;S.posts=p.data.map(mapPost);S.rules=h.data;S.tx=t.map(mapTx);indexTx();
-  if(!S.posts.length){
-    const{data,error}=await sb.from('subcategorieen').insert(DEF.map(n=>({naam:n,soort:n==='Eigen Rekening'?'eigen':'vast'}))).select();
-    if(!error)S.posts=data.map(mapPost);
+  if(!S.posts.length&&!S.cats.length){
+    const{data,error}=await sb.from('categorieen').insert(DEF.map(naam=>({naam}))).select('id,naam');
+    if(!error)S.cats=data.sort((a,b)=>a.naam.localeCompare(b.naam));
   }
   S.ready=true;
 }
 
 const postById=id=>S.posts.find(p=>p.id===id);
-const postByName=n=>S.posts.find(p=>p.n.toLowerCase()===String(n).trim().toLowerCase());
+const lc=s=>String(s??'').trim().toLowerCase();
 const catById=id=>S.cats.find(c=>c.id===id);
-const catByName=n=>S.cats.find(c=>c.naam.toLowerCase()===String(n).trim().toLowerCase());
+const catByName=n=>S.cats.find(c=>lc(c.naam)===lc(n));
 const catOf=p=>(p&&p.c&&catById(p.c)?.naam)||NOCAT;
+const subsOf=cid=>S.posts.filter(p=>p.c===cid);
+const subIn=(cid,n)=>S.posts.find(p=>p.c===cid&&lc(p.n)===lc(n));
+const subLabel=p=>p?(lc(p.n)===lc(ALG)?'':p.n):'';
 const ruleFor=k=>S.rules.find(r=>r.sleutel===k);
 function matchRule(o){
   const k=norm(o),r=k&&ruleFor(k);if(r&&postById(r.subcategorie_id))return postById(r.subcategorie_id);
@@ -220,16 +224,15 @@ async function ensureCat(naam){
   const{data,error}=await sb.from('categorieen').insert({naam}).select('id,naam').single();
   if(error)throw error;S.cats.push(data);S.cats.sort((a,b)=>a.naam.localeCompare(b.naam));return data.id;
 }
-async function ensurePost(naam,catNaam){
-  naam=String(naam||'').trim()||'Onbekend';
-  let p=postByName(naam);
-  const cid=catNaam===undefined?undefined:await ensureCat(catNaam);
+// categorie (hoofd) + subcategorie: zoekt of maakt aan. Lege subcategorie = "Algemeen".
+async function ensureSub(catNaam,subNaam){
+  catNaam=String(catNaam||'').trim()||'Onbekend';
+  const cid=await ensureCat(catNaam);
+  const naam=String(subNaam||'').trim()||ALG;
+  let p=subIn(cid,naam);
   if(!p){
-    const{data,error}=await sb.from('subcategorieen').insert({naam,categorie_id:cid||null,soort:/eigen rekening/i.test(naam)?'eigen':'vast'}).select().single();
+    const{data,error}=await sb.from('subcategorieen').insert({naam,categorie_id:cid,soort:/eigen rekening/i.test(catNaam)?'eigen':'vast'}).select().single();
     if(error)throw error;p=mapPost(data);S.posts.push(p);
-  }else if(cid&&p.c!==cid){
-    const{error}=await sb.from('subcategorieen').update({categorie_id:cid}).eq('id',p.id);
-    if(error)throw error;p.c=cid;
   }
   return p;
 }
@@ -282,16 +285,16 @@ function renderBand(A){
   const ky=+k.slice(0,4);if(S.year!==ky)S.year=ky;
   const cur=monthTot(k),prev=monthTot(kOf(mIdx(k)-1));
   const[y,m]=k.split('-');
-  const vgl=prev.has?(cur.out-prev.out):null;
+  const lc0=S.tx.reduce((m,t)=>t.ca>m?t.ca:m,'');
+  const laatst=lc0?new Date(lc0).toLocaleString('nl-NL',{day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit'}):'';
   b.innerHTML=`<div class="row" style="justify-content:space-between;align-items:center">
-    <p class="lead">${MF[+m-1][0].toUpperCase()+MF[+m-1].slice(1)} ${y} · eruit</p>
+    <p class="lead">${MF[+m-1][0].toUpperCase()+MF[+m-1].slice(1)} ${y}</p>
     <div class="row" style="gap:6px"><button class="mnav" data-bm="${kOf(mIdx(k)-1)}" aria-label="Vorige maand" ${k<=dm[0]?'disabled':''}>‹</button><button class="mnav" data-bm="${kOf(mIdx(k)+1)}" aria-label="Volgende maand" ${k>=TODAY.slice(0,7)?'disabled':''}>›</button></div></div>
-  <div class="big">${esc(eur(cur.out))}</div>
-  <p class="sub">${cur.has?`Erin ${esc(eur(cur.in))}${vgl!==null?` · ${vgl>0.004?esc(eur(vgl))+' meer':vgl<-0.004?esc(eur(-vgl))+' minder':'evenveel'} eruit dan ${MN[(+m+10)%12]}`:''}`:'Nog geen transacties in deze maand.'}</p>
+  ${laatst?`<p class="upd">Laatst bijgewerkt: ${esc(laatst)}</p>`:''}
   <div class="figs">
-    <div><small>Eruit</small><strong>${esc(eur0(cur.out))}</strong></div>
-    <div><small>Erin</small><strong>${esc(eur0(cur.in))}</strong></div>
-    <div><small>Verschil</small><strong class="${cur.in-cur.out>=0?'ok':'bad'}">${esc(eur0(cur.in-cur.out))}</strong></div>
+    <div><small>Eruit</small><strong>${esc(eur(cur.out))}</strong></div>
+    <div><small>Erin</small><strong>${esc(eur(cur.in))}</strong></div>
+    <div><small>Verschil</small><strong class="${cur.in-cur.out>=0?'ok':'bad'}">${esc(eur(r2(cur.in-cur.out)))}</strong></div>
     <div><small>Regels</small><strong>${cur.n}</strong></div>
   </div>`;
 }
@@ -301,8 +304,8 @@ const freqTag=f=>`<span class="tag ${f==='maand'?'':'k'}">${FL[f]}</span>`;
 function postTable(rows,title,hint,neg){
   if(!rows.length)return`<div class="sec"><h2>${title}</h2><p class="hint">Nog niets gevonden.</p></div>`;
   const G=groups(rows).sort((a,b)=>Math.abs(sum(b[1].map(r=>r.pm)))-Math.abs(sum(a[1].map(r=>r.pm))));
-  return`<div class="sec"><h2>${title}</h2><p class="hint">${hint}</p><table class="stack"><thead><tr><th>Categorie</th><th>Hoe vaak</th><th class="num">Per keer</th><th class="num">Per maand</th><th>Volgende</th></tr></thead><tbody>
-  ${G.map(([c,rs])=>{const key=title+'|'+c,op=S.open.has(key);return`<tr class="grp" data-grp="${esc(key)}" tabindex="0" aria-expanded="${op}"><td colspan="3"><span class="chev">${op?'▾':'▸'}</span>${esc(c)} <span class="m" style="font-weight:400">(${rs.length})</span></td><td class="num">${esc(eur(Math.abs(sum(rs.map(r=>r.pm)))))}</td><td></td></tr>`+(op?rs.map(r=>`<tr><td class="ind">${esc(r.p.n)}</td><td>${freqTag(r.freq)}</td><td class="num">${esc(eur(Math.abs(r.keer)))}</td><td class="num">${esc(eur(Math.abs(r.pm)))}</td><td class="m">${r.next?esc(kLabel(r.next)):''}</td></tr>`).join(''):'')}).join('')}
+  return`<div class="sec"><h2>${title}</h2><p class="hint">${hint}</p><table class="stack"><thead><tr><th>Categorie / subcategorie</th><th>Hoe vaak</th><th class="num">Per keer</th><th class="num">Per maand</th><th>Volgende</th></tr></thead><tbody>
+  ${G.map(([c,rs])=>{const key=title+'|'+c,op=S.open.has(key);return`<tr class="grp" data-grp="${esc(key)}" tabindex="0" aria-expanded="${op}"><td colspan="3"><span class="chev">${op?'▾':'▸'}</span>${esc(c)} <span class="m" style="font-weight:400">(${rs.length})</span></td><td class="num">${esc(eur(Math.abs(sum(rs.map(r=>r.pm)))))}</td><td></td></tr>`+(op?rs.map(r=>`<tr><td class="ind">${esc(subLabel(r.p)||r.p.n)}</td><td>${freqTag(r.freq)}</td><td class="num">${esc(eur(Math.abs(r.keer)))}</td><td class="num">${esc(eur(Math.abs(r.pm)))}</td><td class="m">${r.next?esc(kLabel(r.next)):''}</td></tr>`).join(''):'')}).join('')}
   </tbody><tfoot><tr><td>Totaal</td><td></td><td></td><td class="num ${neg?'n':'p'}">${esc(eur(Math.abs(sum(rows.map(r=>r.pm)))))}</td><td></td></tr></tfoot></table></div>`;
 }
 function yearGrid(A){
@@ -311,9 +314,9 @@ function yearGrid(A){
   const G=groups(rows),T=A.yearMonths;
   const cell=v=>Math.abs(v)>.004?`<td class="num ${v<0?'n':'p'}">${esc(eur(v))}</td>`:'<td></td>';
   return`<div class="sec"><h2>Jaaroverzicht ${y}</h2>
-  <p class="hint">Alle bij- en afschrijvingen per subcategorie en categorie. Categorieën op "negeren" tellen niet mee in de totalen.</p>
-  ${rows.length?`<div class="scroll"><table class="year"><thead><tr><th>Subcategorie / categorie</th>${MN.map(m=>`<th class="num">${m}</th>`).join('')}<th class="num">Totaal</th></tr></thead><tbody>
-  ${G.map(([c,rs])=>{const key='jaar|'+c,op=S.open.has(key);return`<tr class="grp" data-grp="${esc(key)}" tabindex="0" aria-expanded="${op}"><td><span class="chev">${op?'▾':'▸'}</span>${esc(c)}</td>${ks.map(k=>cell(r2(sum(rs.map(r=>r.m[k]||0))))).join('')}${cell(r2(sum(rs.map(r=>sum(ks.map(k=>r.m[k]||0))))))}</tr>`+(op?rs.map(r=>`<tr class="${r.p.role==='negeer'?'m':''}"><td class="ind">${esc(r.p.n)}${r.p.role==='eigen'?' <span class="tag">eigen</span>':''}${r.p.role==='negeer'?' <span class="tag">genegeerd</span>':''}</td>${ks.map(k=>cell(r.m[k]||0)).join('')}${cell(r2(sum(ks.map(k=>r.m[k]||0))))}</tr>`).join(''):'')}).join('')}
+  <p class="hint">Alle bij- en afschrijvingen per categorie en subcategorie. Subcategorieën op "negeren" tellen niet mee in de totalen.</p>
+  ${rows.length?`<div class="scroll"><table class="year"><thead><tr><th>Categorie / subcategorie</th>${MN.map(m=>`<th class="num">${m}</th>`).join('')}<th class="num">Totaal</th></tr></thead><tbody>
+  ${G.map(([c,rs])=>{const key='jaar|'+c,op=S.open.has(key);return`<tr class="grp" data-grp="${esc(key)}" tabindex="0" aria-expanded="${op}"><td><span class="chev">${op?'▾':'▸'}</span>${esc(c)}</td>${ks.map(k=>cell(r2(sum(rs.map(r=>r.m[k]||0))))).join('')}${cell(r2(sum(rs.map(r=>sum(ks.map(k=>r.m[k]||0))))))}</tr>`+(op?rs.map(r=>`<tr class="${r.p.role==='negeer'?'m':''}"><td class="ind">${esc(subLabel(r.p)||r.p.n)}${r.p.role==='eigen'?' <span class="tag">eigen</span>':''}${r.p.role==='negeer'?' <span class="tag">genegeerd</span>':''}</td>${ks.map(k=>cell(r.m[k]||0)).join('')}${cell(r2(sum(ks.map(k=>r.m[k]||0))))}</tr>`).join(''):'')}).join('')}
   </tbody><tfoot>
   <tr><td>Inkomsten</td>${T.map(t=>cell(t.in)).join('')}${cell(r2(sum(T.map(t=>t.in))))}</tr>
   <tr><td>Uitgaven</td>${T.map(t=>cell(-t.out)).join('')}${cell(r2(-sum(T.map(t=>t.out))))}</tr>
@@ -326,11 +329,13 @@ function vOverzicht(A){
 }
 
 /* ---------- inlezen ---------- */
-const lists=()=>`<datalist id="postlist">${S.posts.map(p=>`<option value="${esc(p.n)}">`).join('')}</datalist><datalist id="catlist">${S.cats.map(c=>`<option value="${esc(c.naam)}">`).join('')}</datalist>`;
+const lists=()=>`<datalist id="catlist">${S.cats.map(c=>`<option value="${esc(c.naam)}">`).join('')}</datalist>${S.cats.map(c=>`<datalist id="sub-${c.id}">${subsOf(c.id).filter(p=>lc(p.n)!==lc(ALG)).map(p=>`<option value="${esc(p.n)}">`).join('')}</datalist>`).join('')}`;
+const subList=cn=>{const c=catByName(cn);return c?`sub-${c.id}`:''};
+const zelfde=(t,r)=>{const p=postById(t.p);return p&&lc(catOf(p))===lc(r.cn)&&lc(subLabel(p))===lc(r.sn)};
 function markDups(){
   const seen=new Set();
   for(const r of S.pend){
-    const ex=okDate(r.d)&&(S.byM[r.d.slice(0,7)]||[]).some(t=>t.d===r.d&&t.a===r.a&&((postById(t.p)?.n||'').toLowerCase()===String(r.pn).trim().toLowerCase()||norm(t.o)===norm(r.o)));
+    const ex=okDate(r.d)&&(S.byM[r.d.slice(0,7)]||[]).some(t=>t.d===r.d&&t.a===r.a&&(zelfde(t,r)||(norm(r.o)&&norm(t.o)===norm(r.o))));
     const key=r.d+'|'+r.a+'|'+norm(r.o);
     const was=r.dup;r.dup=ex?'al verwerkt':(seen.has(key)?'dubbel':'');if(r.dup&&!was)r.on=false;
     seen.add(key);
@@ -343,16 +348,16 @@ function vInlezen(){
   ${S.shots.length?`<div class="shots">${S.shots.map(s=>`<div class="shot"><button class="thumb" data-big="${s.id}" aria-label="Screenshot ${s.nr} groot bekijken"><img src="${s.url}" alt=""></button>#${s.nr} · ${esc(s.status)}${s.fout&&s.status==='niet gelukt'?`<br><span class="n">${esc(s.fout)}</span>`:''}</div>`).join('')}</div>
   <div class="row"><button class="pri" data-act="read" ${S.busy?'disabled':''}>${S.busy?'Bezig met uitlezen…':S.shots.some(s=>s.status==='niet gelukt')?'Opnieuw proberen':S.shots.every(s=>s.klaar)?'Alles uitgelezen':'Lees screenshots uit'}</button><button class="ghost" data-act="clearShots">Screenshots weghalen</button></div>`:''}
   </div>
-  ${S.pend.length?`<div class="sec"><h2>Kies wat je overneemt</h2><p class="hint">Controleer de regels en pas aan waar nodig. De categorie die je kiest, onthoudt de app voor de volgende keer, en bij een bekende categorie vult hij de subcategorie zelf in. Een bedrag dat op dezelfde dag al verwerkt is, staat uitgevinkt.</p>
+  ${S.pend.length?`<div class="sec"><h2>Kies wat je overneemt</h2><p class="hint">Controleer de regels en pas aan waar nodig. De categorie (bijvoorbeeld Belastingdienst) en subcategorie (bijvoorbeeld Wegenbelasting) die je kiest, onthoudt de app voor de volgende keer. Laat je de subcategorie leeg, dan valt de regel onder de categorie zelf. Een bedrag dat op dezelfde dag al verwerkt is, staat uitgevinkt.</p>
   <div class="row" style="margin-bottom:8px"><button class="ghost" data-act="all">Alles aanvinken</button><button class="ghost" data-act="none">Alles uitvinken</button></div>
   ${lists()}
   <table class="stack"><thead><tr><th>Mee</th><th>Datum</th><th>Categorie</th><th>Subcategorie</th><th class="num">Bedrag</th><th></th></tr></thead><tbody>
   ${S.pend.map((r,i)=>`<tr class="${r.dup?'m':''}"><td><input type="checkbox" id="p${r.id}on" data-pi="${i}" data-f="on" ${r.on?'checked':''} aria-label="Overnemen"></td>
   <td><input type="date" id="p${r.id}d" data-pi="${i}" data-f="d" value="${esc(r.d)}"></td>
-  <td><input id="p${r.id}pn" data-pi="${i}" data-f="pn" list="postlist" value="${esc(r.pn)}"></td>
-  <td><input id="p${r.id}cn" data-pi="${i}" data-f="cn" list="catlist" value="${esc(r.cn||'')}" placeholder="Bijvoorbeeld Zorg"></td>
+  <td><input id="p${r.id}cn" data-pi="${i}" data-f="cn" list="catlist" value="${esc(r.cn||'')}" placeholder="Bijvoorbeeld Belastingdienst"></td>
+  <td><input id="p${r.id}sn" data-pi="${i}" data-f="sn" list="${subList(r.cn)}" value="${esc(r.sn||'')}" placeholder="Optioneel"></td>
   <td><input id="p${r.id}a" data-pi="${i}" data-f="a" inputmode="decimal" style="text-align:right" value="${esc(amtIn(r.a))}"></td>
-  <td>${r.shot?`<span class="tag">#${r.shot}</span> `:''}${r.dup?`<span class="tag d">${esc(r.dup)}</span> `:''}${!okDate(r.d)?'<span class="tag d">datum invullen</span> ':''}${!isFinite(r.a)?'<span class="tag d">bedrag invullen</span> ':''}${r.np?'<span class="tag">nieuw</span>':''}</td></tr>`).join('')}
+  <td>${r.shot?`<span class="tag">#${r.shot}</span> `:''}${r.dup?`<span class="tag d">${esc(r.dup)}</span> `:''}${!okDate(r.d)?'<span class="tag d">datum invullen</span> ':''}${!isFinite(r.a)?'<span class="tag d">bedrag invullen</span> ':''}${r.cn&&!catByName(r.cn)?'<span class="tag">nieuwe categorie</span>':(r.sn&&catByName(r.cn)&&!subIn(catByName(r.cn).id,r.sn)?'<span class="tag">nieuwe subcategorie</span>':'')}</td></tr>`).join('')}
   </tbody></table>
   <div class="row" style="margin-top:14px"><button class="pri" data-act="commit" ${S.busy?'disabled':''}>Neem ${n} ${n===1?'regel':'regels'} over</button><button data-act="addPend">Regel toevoegen</button><button class="ghost" data-act="clearPend">Lijst wissen</button></div></div>`:
   `<div class="sec"><button data-act="addPend">Of voeg een regel met de hand toe</button></div>`}`;
@@ -368,31 +373,35 @@ function vTransacties(){
   <p class="hint">Pas een regel aan of verwijder hem. Wijzigingen worden direct opgeslagen.</p>
   ${lists()}
   ${items.length?`<table class="stack"><thead><tr><th>Datum</th><th>Categorie</th><th>Subcategorie</th><th class="num">Bedrag</th><th></th></tr></thead><tbody>
-  ${items.map(t=>`<tr><td><input type="date" id="t${t.id}d" data-ti="${t.id}" data-f="d" value="${esc(t.d)}"></td><td><input id="t${t.id}pn" data-ti="${t.id}" data-f="pn" list="postlist" value="${esc(postById(t.p)?.n||'')}"></td><td><input id="t${t.id}cn" data-ti="${t.id}" data-f="cn" list="catlist" value="${esc(catById(postById(t.p)?.c)?.naam||'')}" placeholder="${NOCAT}" title="Geldt voor alle regels van deze categorie"></td><td><input id="t${t.id}a" data-ti="${t.id}" data-f="a" inputmode="decimal" style="text-align:right" value="${esc(amtIn(t.a))}"></td><td><button class="ghost" data-del="${t.id}" aria-label="Verwijder regel">Verwijder</button></td></tr>`).join('')}
+  ${items.map(t=>`<tr><td><input type="date" id="t${t.id}d" data-ti="${t.id}" data-f="d" value="${esc(t.d)}"></td><td><input id="t${t.id}cn" data-ti="${t.id}" data-f="cn" list="catlist" value="${esc(catOf(postById(t.p))===NOCAT?'':catOf(postById(t.p)))}" placeholder="${NOCAT}"></td><td><input id="t${t.id}sn" data-ti="${t.id}" data-f="sn" list="${subList(catOf(postById(t.p)))}" value="${esc(subLabel(postById(t.p)))}" placeholder="Optioneel"></td><td><input id="t${t.id}a" data-ti="${t.id}" data-f="a" inputmode="decimal" style="text-align:right" value="${esc(amtIn(t.a))}"></td><td><button class="ghost" data-del="${t.id}" aria-label="Verwijder regel">Verwijder</button></td></tr>`).join('')}
   </tbody><tfoot><tr><td colspan="3">In ${esc(eur(ins))} · uit ${esc(eur(-outs))}</td><td class="num ${ins+outs<0?'n':'p'}">${esc(eur(r2(ins+outs)))}</td><td></td></tr></tfoot></table>`:'<p class="hint">Geen transacties in deze maand.</p>'}
   <div class="row" style="margin-top:14px"><button data-act="addTx">Regel toevoegen</button></div></div>`;
 }
 
 /* ---------- categorieën ---------- */
 function vCategorieen(A){
-  const rows=A.rows.slice().sort((a,b)=>catOf(a.p).localeCompare(catOf(b.p))||a.p.n.localeCompare(b.p.n));
-  const used=new Set(S.posts.map(p=>p.c));
-  return`<div class="sec"><h2>Categorieën</h2><p class="hint">Een categorie is een vaste partij, zoals Eneco of de Belastingdienst. Je groepeert categorieën in je eigen subcategorieën, zoals Zorg of Contributie. Typ een nieuwe subcategorie en hij bestaat. Met een vast bedrag per keer telt een categorie mee die nog niet langs is gekomen; gebruik een minteken voor een uitgave.</p>
+  const rows=A.rows.slice().sort((a,b)=>catOf(a.p).localeCompare(catOf(b.p))||subLabel(a.p).localeCompare(subLabel(b.p)));
+  const nSub=c=>subsOf(c.id).length,nTx=c=>S.tx.filter(t=>postById(t.p)?.c===c.id).length;
+  return`<div class="sec"><h2>Categorieën</h2><p class="hint">Een categorie is de partij, zoals Belastingdienst of Essent. Daaronder kunnen meerdere subcategorieën vallen, zoals GLBT en Wegenbelasting. Hernoem hier een categorie; hij verandert dan overal mee.</p>
   ${lists()}
-  <table class="stack"><thead><tr><th style="width:20%">Categorie</th><th style="width:20%">Subcategorie</th><th style="width:15%">Soort</th><th style="width:19%">Hoe vaak</th><th>Vast bedrag per keer</th><th class="num">Regels</th><th></th></tr></thead><tbody>
+  <table class="stack"><thead><tr><th>Categorie</th><th class="num">Subcategorieën</th><th class="num">Regels</th><th></th></tr></thead><tbody>
+  ${S.cats.map(c=>`<tr><td><input id="k${c.id}" data-ki="${c.id}" value="${esc(c.naam)}"></td><td class="num">${subsOf(c.id).filter(p=>lc(p.n)!==lc(ALG)).length}</td><td class="num">${nTx(c)}</td><td>${nSub(c)?'':`<button class="ghost" data-delcat="${c.id}">Verwijder</button>`}</td></tr>`).join('')}
+  </tbody></table>
+  <form class="row" id="addCat" style="margin-top:14px"><input id="newCat" placeholder="Nieuwe categorie" style="max-width:300px"><button type="submit">Categorie toevoegen</button></form></div>
+  <div class="sec"><h2>Subcategorieën</h2><p class="hint">Kies per subcategorie wat hij is en hoe vaak hij betaald wordt. Met een vast bedrag per keer telt hij mee als hij nog niet langs is gekomen; gebruik een minteken voor een uitgave. "Algemeen" staat voor regels zonder subcategorie.</p>
+  <table class="stack"><thead><tr><th style="width:19%">Categorie</th><th style="width:19%">Subcategorie</th><th style="width:15%">Soort</th><th style="width:18%">Hoe vaak</th><th>Vast bedrag per keer</th><th class="num">Regels</th><th></th></tr></thead><tbody>
   ${rows.map(r=>{const p=r.p;return`<tr>
-  <td><input id="q${p.id}n" data-qi="${p.id}" data-f="n" value="${esc(p.n)}"></td>
   <td><input id="q${p.id}c" data-qi="${p.id}" data-f="c" list="catlist" value="${esc(catById(p.c)?.naam||'')}" placeholder="${NOCAT}"></td>
+  <td><input id="q${p.id}n" data-qi="${p.id}" data-f="n" value="${esc(p.n)}"></td>
   <td><select id="q${p.id}r" data-qi="${p.id}" data-f="role"><option value="vast" ${p.role==='vast'?'selected':''}>Vast</option><option value="eigen" ${p.role==='eigen'?'selected':''}>Eigen overboeking</option><option value="negeer" ${p.role==='negeer'?'selected':''}>Negeren</option></select></td>
   <td><select id="q${p.id}f" data-qi="${p.id}" data-f="freq"><option value="auto" ${!p.freq||p.freq==='auto'?'selected':''}>Auto: ${FL[r.auto]}</option>${Object.keys(PER).map(f=>`<option value="${f}" ${p.freq===f?'selected':''}>${FL[f][0].toUpperCase()+FL[f].slice(1)}</option>`).join('')}</select></td>
   <td><input id="q${p.id}b" data-qi="${p.id}" data-f="b" inputmode="decimal" placeholder="automatisch" value="${typeof p.b==='number'?esc(amtIn(p.b)):''}"></td>
   <td class="num">${r.count}</td>
-  <td>${r.count?'':`<button class="ghost" data-delpost="${p.id}" aria-label="Verwijder categorie">Verwijder</button>`}</td></tr>`}).join('')}
+  <td>${r.count?'':`<button class="ghost" data-delpost="${p.id}" aria-label="Verwijder subcategorie">Verwijder</button>`}</td></tr>`}).join('')}
   </tbody></table>
-  <form class="row" id="addPost" style="margin-top:14px"><input id="newPost" placeholder="Nieuwe categorie" style="max-width:260px"><input id="newPostCat" list="catlist" placeholder="Subcategorie" style="max-width:220px"><button type="submit">Toevoegen</button></form></div>
-  ${S.cats.some(c=>!used.has(c.id))?`<div class="sec"><h2>Lege subcategorieën</h2><p class="hint">Deze subcategorieën hebben geen categorieën meer.</p><div class="row">${S.cats.filter(c=>!used.has(c.id)).map(c=>`<span class="tag">${esc(c.naam)}</span><button class="ghost" data-delcat="${c.id}">Verwijder</button>`).join('')}</div></div>`:''}
-  <div class="sec"><h2>Herkenning</h2><p class="hint">${S.rules.length} ${S.rules.length===1?'omschrijving is':'omschrijvingen zijn'} gekoppeld aan een categorie. Bij het inlezen gaan jouw koppelingen altijd voor op de suggestie van de AI.</p>
-  ${S.rules.length?`<details><summary>Bekijk koppelingen</summary><table><tbody>${S.rules.slice().sort((a,b)=>a.sleutel.localeCompare(b.sleutel)).map(x=>`<tr><td>${esc(x.sleutel)}</td><td>${esc(postById(x.subcategorie_id)?.n||'onbekend')}</td><td class="m">${esc(catOf(postById(x.subcategorie_id)))}</td><td><button class="ghost" data-delrule="${x.id}">Vergeet</button></td></tr>`).join('')}</tbody></table></details>`:''}</div>`;
+  <form class="row" id="addPost" style="margin-top:14px"><input id="newPostCat" list="catlist" placeholder="Categorie" style="max-width:240px"><input id="newPost" placeholder="Nieuwe subcategorie" style="max-width:240px"><button type="submit">Subcategorie toevoegen</button></form></div>
+  <div class="sec"><h2>Herkenning</h2><p class="hint">${S.rules.length} ${S.rules.length===1?'omschrijving is':'omschrijvingen zijn'} gekoppeld aan een categorie en subcategorie. Bij het inlezen gaan jouw koppelingen altijd voor op de suggestie van de AI.</p>
+  ${S.rules.length?`<details><summary>Bekijk koppelingen</summary><table><tbody>${S.rules.slice().sort((a,b)=>a.sleutel.localeCompare(b.sleutel)).map(x=>`<tr><td>${esc(x.sleutel)}</td><td>${esc(catOf(postById(x.subcategorie_id)))}</td><td class="m">${esc(subLabel(postById(x.subcategorie_id)))}</td><td><button class="ghost" data-delrule="${x.id}">Vergeet</button></td></tr>`).join('')}</tbody></table></details>`:''}</div>`;
 }
 
 /* ---------- account ---------- */
@@ -473,16 +482,21 @@ async function leesEen(s){
   s.status='bezig…';render();
   try{
     const beelden=[{mime:'image/jpeg',data:await naarBase64(s.file)}];
-    const{data,error}=await sb.functions.invoke(FUNCTIE,{body:{beelden,vandaag:TODAY,subcategorieen:S.posts.map(p=>({naam:p.n,categorie:catById(p.c)?.naam||''})),categorieen:S.cats.map(c=>c.naam)}});
+    const{data,error}=await sb.functions.invoke(FUNCTIE,{body:{beelden,vandaag:TODAY,categorieen:S.cats.map(c=>({naam:c.naam,subcategorieen:subsOf(c.id).map(subLabel).filter(Boolean)}))}});
     if(error)throw new Error(await functieFout(error));
     let n=0;
     for(const t of data?.transacties||[]){
       const a=t.bedrag==null?NaN:Number(t.bedrag);
       const rp=matchRule(t.omschrijving);
-      const pn=rp?rp.n:(t.subcategorie||String(t.omschrijving||'').slice(0,30));
-      const ex=postByName(pn);
-      const cn=(ex&&catById(ex.c)?.naam)||t.categorie||'';
-      S.pend.push({id:crypto.randomUUID(),on:true,d:okDate(t.datum)?t.datum:'',o:t.omschrijving||'',pn,cn,a:isFinite(a)?r2(a):NaN,np:!ex,shot:s.nr});n++;
+      let cn,sn;
+      if(rp){cn=catOf(rp);sn=subLabel(rp)}
+      else{
+        const c=catByName(t.categorie||'');cn=c?c.naam:(String(t.categorie||'').trim()||String(t.omschrijving||'').trim().slice(0,30));
+        const subs=c?subsOf(c.id).filter(p=>lc(p.n)!==lc(ALG)):[];
+        const s0=c&&t.subcategorie?subIn(c.id,t.subcategorie):null;
+        sn=s0?s0.n:(subs.length===1&&!subIn(c?.id,ALG)?subs[0].n:(c?'':String(t.subcategorie||'').trim()));
+      }
+      S.pend.push({id:crypto.randomUUID(),on:true,d:okDate(t.datum)?t.datum:'',o:t.omschrijving||'',cn,sn,a:isFinite(a)?r2(a):NaN,shot:s.nr});n++;
     }
     s.status=`${n} ${n===1?'regel':'regels'}`;s.klaar=true;s.file=null;S.done++;
     return n;
@@ -512,11 +526,11 @@ async function commit(){
   try{
     const rows=[],keys=[];
     for(const r of sel){
-      const p=await ensurePost(r.pn,r.cn||undefined);
+      const p=await ensureSub(r.cn,r.sn);
       rows.push({datum:r.d,omschrijving:r.o,bedrag:r.a,subcategorie_id:p.id});
       keys.push([norm(r.o),p.id]);
     }
-    const{data,error}=await sb.from('transacties').insert(rows).select('id,datum,omschrijving,bedrag,subcategorie_id');
+    const{data,error}=await sb.from('transacties').insert(rows).select('id,datum,omschrijving,bedrag,subcategorie_id,created_at');
     if(error)throw error;
     S.tx.push(...data.map(mapTx));indexTx();
     await onthoud(keys).catch(e=>fout('Onthouden',e));
@@ -557,9 +571,9 @@ document.addEventListener('click',async e=>{
     else if(act==='none'){S.pend.forEach(r=>r.on=false);render()}
     else if(act==='commit')commit();
     else if(act==='clearPend'){S.pend=[];render()}
-    else if(act==='addPend'){S.pend.push({id:crypto.randomUUID(),on:true,d:TODAY,o:'',pn:'',cn:'',a:NaN});render()}
+    else if(act==='addPend'){S.pend.push({id:crypto.randomUUID(),on:true,d:TODAY,o:'',cn:'',sn:'',a:NaN});render()}
     else if(act==='addTx'){
-      try{const[y,m]=S.tm.split('-');const d=S.tm===TODAY.slice(0,7)?TODAY:`${y}-${m}-01`;const p=await ensurePost('Onbekend');
+      try{const[y,m]=S.tm.split('-');const d=S.tm===TODAY.slice(0,7)?TODAY:`${y}-${m}-01`;const p=await ensureSub('Onbekend','');
         const{data,error}=await sb.from('transacties').insert({datum:d,omschrijving:'',bedrag:-0.01,subcategorie_id:p.id}).select().single();
         if(error)throw error;S.tx.push(mapTx(data));indexTx();render();toast('Regel toegevoegd. Vul het bedrag in.')}catch(err){fout('Toevoegen',err)}
     }
@@ -591,8 +605,8 @@ document.addEventListener('change',async e=>{
     const r=S.pend[+el.dataset.pi];if(!r)return;
     if(f==='on')r.on=el.checked;
     else if(f==='a')r.a=parseAmt(el.value);
-    else if(f==='pn'){const prev=postByName(r.pn);const oud=prev?(catById(prev.c)?.naam||''):'';r.pn=el.value.trim();const ex=postByName(r.pn);r.np=!!r.pn&&!ex;if(ex&&catById(ex.c)&&(!r.cn||r.cn===oud))r.cn=catById(ex.c).naam}
-    else if(f==='cn')r.cn=el.value.trim();
+    else if(f==='cn'){const v=el.value.trim();if(lc(v)!==lc(r.cn)){r.cn=v;const c=catByName(v);const subs=c?subsOf(c.id).filter(p=>lc(p.n)!==lc(ALG)):[];r.sn=subs.length===1&&!subIn(c.id,ALG)?subs[0].n:''}}
+    else if(f==='sn')r.sn=el.value.trim();
     else r[f]=el.value;
     if(f!=='on')markDups();render();return;
   }
@@ -601,20 +615,31 @@ document.addEventListener('change',async e=>{
     try{
       if(f==='a'){const v=parseAmt(el.value);if(!isFinite(v)||!v){toast('Dat is geen geldig bedrag.');render();return}
         const{error}=await sb.from('transacties').update({bedrag:v}).eq('id',t.id);if(error)throw error;t.a=v}
-      else if(f==='cn'){const p=postById(t.p);if(p){const cid=await ensureCat(el.value);const{error}=await sb.from('subcategorieen').update({categorie_id:cid}).eq('id',p.id);if(error)throw error;p.c=cid;toast(`Subcategorie geldt nu voor alle regels van ${p.n}.`)}}
-      else if(f==='pn'){const p=await ensurePost(el.value);const{error}=await sb.from('transacties').update({subcategorie_id:p.id}).eq('id',t.id);if(error)throw error;t.p=p.id;await onthoud([[norm(t.o),p.id]])}
+      else if(f==='cn'||f==='sn'){
+        const p0=postById(t.p);let cn=f==='cn'?el.value:catOf(p0);let sn=f==='sn'?el.value:subLabel(p0);
+        if(f==='cn'&&lc(cn)!==lc(catOf(p0))){const c=catByName(cn);const subs=c?subsOf(c.id):[];sn=subs.length===1?subLabel(subs[0]):''}
+        if(cn===NOCAT)cn='';
+        const p=await ensureSub(cn,sn);const{error}=await sb.from('transacties').update({subcategorie_id:p.id}).eq('id',t.id);if(error)throw error;t.p=p.id;await onthoud([[norm(t.o),p.id]]);
+      }
       else if(f==='d'){if(!okDate(el.value)){render();return}const{error}=await sb.from('transacties').update({datum:el.value}).eq('id',t.id);if(error)throw error;t.d=el.value;indexTx()}
       else{const{error}=await sb.from('transacties').update({omschrijving:el.value}).eq('id',t.id);if(error)throw error;t.o=el.value}
       toast('Opgeslagen.');
     }catch(err){fout('Opslaan',err)}
     render();return;
   }
+  if(el.dataset.ki!==undefined){
+    const c=catById(el.dataset.ki);if(!c)return;const n=el.value.trim();
+    if(!n||(catByName(n)&&catByName(n)!==c)){toast(n?'Er is al een categorie met die naam.':'Geef de categorie een naam.');render();return}
+    const{error}=await sb.from('categorieen').update({naam:n}).eq('id',c.id);
+    if(error)fout('Opslaan',error);else{c.naam=n;S.cats.sort((a,b)=>a.naam.localeCompare(b.naam));toast('Opgeslagen.')}
+    render();return;
+  }
   if(el.dataset.qi!==undefined){
     const p=postById(el.dataset.qi);if(!p)return;
     try{
-      if(f==='n'){const n=el.value.trim();if(!n||(postByName(n)&&postByName(n)!==p)){toast(n?'Er is al een categorie met die naam.':'Geef de categorie een naam.');render();return}
+      if(f==='n'){const n=el.value.trim();const dub=subIn(p.c,n);if(!n||(dub&&dub!==p)){toast(n?'Deze categorie heeft al een subcategorie met die naam.':'Geef de subcategorie een naam.');render();return}
         const{error}=await sb.from('subcategorieen').update({naam:n}).eq('id',p.id);if(error)throw error;p.n=n}
-      else if(f==='c'){const cid=await ensureCat(el.value);const{error}=await sb.from('subcategorieen').update({categorie_id:cid}).eq('id',p.id);if(error)throw error;p.c=cid}
+      else if(f==='c'){const cid=await ensureCat(el.value);if(cid&&subIn(cid,p.n)&&subIn(cid,p.n)!==p){toast('Die categorie heeft al een subcategorie met deze naam.');render();return}const{error}=await sb.from('subcategorieen').update({categorie_id:cid}).eq('id',p.id);if(error)throw error;p.c=cid}
       else if(f==='b'){let v=null;if(el.value.trim()){v=parseAmt(el.value);if(!isFinite(v)){toast('Dat is geen geldig bedrag.');render();return}}
         const{error}=await sb.from('subcategorieen').update({vast_bedrag:v}).eq('id',p.id);if(error)throw error;p.b=v}
       else if(f==='role'){const{error}=await sb.from('subcategorieen').update({soort:el.value}).eq('id',p.id);if(error)throw error;p.role=el.value}
@@ -657,9 +682,17 @@ document.addEventListener('submit',async e=>{
   }
   if(e.target.id==='addPost'){
     e.preventDefault();
-    const n=$('#newPost').value.trim();if(!n){toast('Geef de categorie een naam.');return}
-    if(postByName(n)){toast('Die categorie bestaat al.');return}
-    try{await ensurePost(n,$('#newPostCat').value);render();toast(`"${n}" toegevoegd.`)}catch(err){fout('Toevoegen',err)}
+    const c=$('#newPostCat').value.trim(),n=$('#newPost').value.trim();
+    if(!c||!n){toast('Vul een categorie en een subcategorie in.');return}
+    const cc=catByName(c);if(cc&&subIn(cc.id,n)){toast('Die subcategorie bestaat al.');return}
+    try{await ensureSub(c,n);render();toast(`"${n}" toegevoegd aan ${c}.`)}catch(err){fout('Toevoegen',err)}
+    return;
+  }
+  if(e.target.id==='addCat'){
+    e.preventDefault();
+    const n=$('#newCat').value.trim();if(!n){toast('Geef de categorie een naam.');return}
+    if(catByName(n)){toast('Die categorie bestaat al.');return}
+    try{await ensureCat(n);render();toast(`"${n}" toegevoegd.`)}catch(err){fout('Toevoegen',err)}
   }
 });
 document.addEventListener('dragover',e=>{const d=e.target.closest?.('#drop');if(d){e.preventDefault();d.classList.add('over')}});
