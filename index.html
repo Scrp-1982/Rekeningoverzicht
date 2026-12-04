@@ -138,7 +138,7 @@ html{scroll-padding-top:72px}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 {
-const VERSIE='2026-12-04.17';
+const VERSIE='2026-12-04.18';
 const SUPABASE_URL='https://ifumjocqapnpykkbvuql.supabase.co';
 const SUPABASE_KEY='sb_publishable_D0LYm97BaNzOBZmooCl3Gg_mMVId9-2';
 const FUNCTIE='afschrift-lezen';
@@ -159,7 +159,7 @@ const kLabel=k=>{const[y,m]=k.split('-');return `${MN[+m-1]} ${y}`};
 const okDate=d=>/^\d{4}-\d{2}-\d{2}$/.test(d||'');
 const parseAmt=s=>{s=String(s??'').replace(/[€\s]/g,'');if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');const n=parseFloat(s);return isFinite(n)?Math.round(n*100)/100:NaN};
 const amtIn=n=>isFinite(n)?Number(n).toFixed(2).replace('.',','):'';
-const STOP=['bv','nv','sepa','incasso','termijn','via','ideal','europese','betaling','overboeking','omschrijving','kenmerk','machtiging'];
+const STOP=['bv','nv','b.v','sepa','incasso','termijn','termijnen','via','ideal','europese','betaling','overboeking','omschrijving','kenmerk','machtiging','factuur','factuurnr','nota','periode','maand','maandelijks','jaar','jaarlijks','kwartaal','premie','bijdrage','klantnr','klantnummer','referentie','ref','van','tot','en','de','het','voor','nr','januari','februari','maart','april','mei','juni','juli','augustus','september','oktober','november','december','jan','feb','mrt','apr','jun','jul','aug','sep','sept','okt','nov','dec','maandag','dinsdag','woensdag','donderdag','vrijdag','zaterdag','zondag'];
 const words=s=>String(s||'').toLowerCase().replace(/[0-9]/g,' ').replace(/[^a-zà-ÿ ]/g,' ').split(/\s+/).filter(w=>w.length>1&&!STOP.includes(w));
 const norm=s=>words(s).slice(0,5).join(' ');
 const sum=a=>a.reduce((x,y)=>x+y,0);
