@@ -94,6 +94,8 @@ tr.confirm td{background:light-dark(#fff1ee,#2a1714)}tr.edit td{background:var(-
 .bg button.icon{width:32px;min-height:32px}.bg .acts button{margin-left:0}
 .bg tfoot td{padding-top:7px;padding-bottom:7px}
 .bgv .sec{margin-bottom:14px}
+.nob{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mut);margin-top:4px}.nob input{width:18px;height:18px}
+.bgv .bg tr.otm td{font-weight:700;border-top:1px solid var(--ink)}
 .bh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:2px}
 .bgv .bh h2{font-size:16px;margin:0}.bh-a{display:flex;gap:12px}
 button.link{all:unset;cursor:pointer;color:var(--acc);font-size:14px;font-weight:500;padding:4px 0}button.link:hover{text-decoration:underline}button.link:focus-visible{outline:2px solid var(--coral)}
@@ -193,7 +195,7 @@ html{scroll-padding-top:72px}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 {
-const VERSIE='2026-12-04.32';
+const VERSIE='2026-12-04.33';
 const SUPABASE_URL='https://ifumjocqapnpykkbvuql.supabase.co';
 const SUPABASE_KEY='sb_publishable_D0LYm97BaNzOBZmooCl3Gg_mMVId9-2';
 const FUNCTIE='afschrift-lezen';
@@ -234,7 +236,7 @@ const fout=(wat,e)=>toast(`${wat} lukte niet: ${e?.message||e||'onbekende fout'}
 function indexTx(){S.byM={};for(const t of S.tx)(S.byM[t.d.slice(0,7)]??=[]).push(t)}
 const mapPost=r=>({id:r.id,n:r.naam,c:r.categorie_id,role:r.soort,freq:r.frequentie,b:r.vast_bedrag==null?null:Number(r.vast_bedrag)});
 const numOf=v=>v==null?null:Number(v);
-const mapBeg=r=>({bron_maand:null,...r,bedrag_nu:numOf(r.bedrag_nu),bedrag_volgend:numOf(r.bedrag_volgend)});
+const mapBeg=r=>({bron_maand:null,niet_overmaken:false,...r,bedrag_nu:numOf(r.bedrag_nu),bedrag_volgend:numOf(r.bedrag_volgend)});
 const mapTx=r=>({id:r.id,d:r.datum,o:r.omschrijving||'',a:Number(r.bedrag),p:r.subcategorie_id,ca:r.created_at||''});
 async function alleTx(){
   const uit=[];
@@ -250,7 +252,7 @@ async function laad(){
     sb.from('subcategorieen').select('id,naam,categorie_id,soort,frequentie,vast_bedrag').order('naam'),
     sb.from('herkenning').select('id,sleutel,subcategorie_id'),
     alleTx(),
-    sb.from('begroting').select('id,blok,subcategorie_id,omschrijving,bedrag_nu,bedrag_volgend,verborgen,volgorde,created_at,bron_maand').order('volgorde').order('created_at'),
+    sb.from('begroting').select('id,blok,subcategorie_id,omschrijving,bedrag_nu,bedrag_volgend,verborgen,volgorde,created_at,bron_maand,niet_overmaken').order('volgorde').order('created_at'),
     sb.from('begroting_kolommen').select('id,naam,volgorde,created_at').order('volgorde').order('created_at'),
     sb.from('begroting_waarden').select('id,begroting_id,kolom_id,bedrag')
   ]);
@@ -510,18 +512,19 @@ function bgRow(r,auto){
   const nC=S.kol.length+1;
   if(S.bgEdit===r.key){
     const nuV=amtIn(r.b?.bedrag_nu??NaN);
-    return`<tr class="edit"><td>${auto?naam:`<input id="g-oms" value="${esc(r.oms)}" placeholder="Omschrijving" aria-label="Omschrijving">`}</td>
+    const isVast=auto||r.b?.blok==='vast'||String(r.key).endsWith(':vast');
+    return`<tr class="edit"><td>${auto?naam:`<input id="g-oms" value="${esc(r.oms)}" placeholder="Omschrijving" aria-label="Omschrijving">`}${isVast?`<label class="nob"><input type="checkbox" id="g-nob" ${r.b?.niet_overmaken?'checked':''}> Niet meetellen bij overmaken</label>`:''}</td>
     <td><input id="g-nu" inputmode="decimal" style="text-align:right" value="${esc(nuV)}" placeholder="-45,00" aria-label="Nu"></td>
     ${S.kol.map((k,i)=>`<td><input class="g-k" data-k="${k.id}" inputmode="decimal" style="text-align:right" value="${r.vs[i+1].eigen?esc(amtIn(r.vs[i+1].v)):''}" placeholder="${esc(amtIn(r.vs[i+1].v))}" aria-label="${esc(k.naam)}"></td>`).join('')}
     <td class="acts"><button class="pri" data-bgsave="${esc(r.key)}">Opslaan</button><button class="ghost" data-act="bgCancel">Annuleren</button></td></tr>`;
   }
   if(S.bgDel===r.key)return`<tr class="confirm"><td colspan="${nC}"><strong>${auto?'Regel verbergen uit de begroting?':'Regel verwijderen?'}</strong> ${naam}</td><td class="acts"><button class="danger" data-bgdel="${esc(r.key)}">${auto?'Verbergen':'Verwijderen'}</button><button class="ghost" data-act="bgCancel">Annuleren</button></td></tr>`;
-  return`<tr${r.verborgen?' class="m"':''}><td>${naam}</td>${r.vs.map((x,i)=>`<td class="num${kl(x.v)}${i&&x.eigen?' chg':''}">${esc(eur(x.v))}</td>`).join('')}
+  return`<tr${r.verborgen?' class="m"':''}><td>${naam}${r.b?.niet_overmaken?' <span class="tag" title="Telt niet mee bij Over te maken betaalrekening">niet overmaken</span>':''}</td>${r.vs.map((x,i)=>`<td class="num${kl(x.v)}${i&&x.eigen?' chg':''}">${esc(eur(x.v))}</td>`).join('')}
   <td class="acts">${r.verborgen?`<button class="ghost" data-bgshow="${esc(r.sub.id)}">Terugzetten</button>`:`<button class="icon" data-bgedit="${esc(r.key)}" aria-label="Bewerken" title="Bewerken">${ICO.pen}</button><button class="icon" data-bgask="${esc(r.key)}" aria-label="${auto?'Verbergen':'Verwijderen'}" title="${auto?'Verbergen':'Verwijderen'}">${ICO.del}</button>`}</td></tr>`;
 }
 const tot=rs=>{const z=rs.filter(r=>!r.verborgen);return Array.from({length:S.kol.length+1},(_,i)=>r2(sum(z.map(r=>r.vs[i].v))))};
 const head=()=>`<thead><tr><th>Omschrijving</th><th class="num">Nu</th>${S.kol.map(k=>`<th class="num">${esc(k.naam)}</th>`).join('')}<th></th></tr></thead>`;
-function bgBlok(blok,rows,auto,hint){
+function bgBlok(blok,rows,auto,hint,voet){
   const zicht=rows.filter(r=>!r.verborgen),verb=rows.filter(r=>r.verborgen),T=tot(rows);
   const nieuw=S.bgEdit==='nieuw:'+blok?bgRow({key:'nieuw:'+blok,b:{bedrag_nu:null},vs:vals(null,0),oms:''},false).replace('value="NaN"','value=""'):'';
   const[hTxt,hExtra]=String(hint).split('<div class="snap');
@@ -530,7 +533,7 @@ function bgBlok(blok,rows,auto,hint){
   <div class="scroll"><table class="bg" ${tblW()}>${colgroup()}${head()}<tbody>
   ${zicht.map(r=>bgRow(r,auto&&r.sub)).join('')}${nieuw}
   ${S.bgHidden?verb.map(r=>bgRow(r,true)).join(''):''}
-  </tbody><tfoot><tr><td>Subtotaal</td>${T.map(v=>`<td class="num${kl(v)}">${esc(eur(v))}</td>`).join('')}<td></td></tr></tfoot></table></div>
+  </tbody><tfoot>${voet!==undefined?voet:`<tr><td>Subtotaal</td>${T.map(v=>`<td class="num${kl(v)}">${esc(eur(v))}</td>`).join('')}<td></td></tr>`}</tfoot></table></div>
   </div>`;
 }
 function kolBalk(){
@@ -545,13 +548,15 @@ function vBegroting(A){
   if(S.begFout)return`<div class="empty"><h2>Begroting nog niet beschikbaar</h2><p>Voer eerst <code>06_begroting.sql</code>, <code>07_kolommen.sql</code> en <code>08_momentopname.sql</code> uit in de SQL Editor van Supabase en herlaad de app.</p></div>`;
   const b1=[...begVast(A),...begEigen('vast')],b2=begEigen('eigen'),b3=begEigen('inkomsten');
   const T1=tot(b1),T2=tot(b2),T3=tot(b3),TT=T1.map((v,i)=>r2(v+T2[i])),MB=T3.map((v,i)=>r2(v+TT[i]));
+  // totaal van blok 1 zonder de regels die je van een andere rekening betaalt, als positief bedrag
+  const OT=tot(b1.filter(r=>!r.b?.niet_overmaken)).map(v=>r2(-v));
   return`<div class="sec"><h2>Begroting</h2><p class="hint">Bedragen per maand. Een min (rood) is geld dat eruit gaat, een plus (groen) is geld dat binnenkomt of dat je terugkrijgt. Elke kolom neemt de bedragen over van de kolom ervoor; wat je in een kolom aanpast, staat vetgedrukt. De vaste lasten neem je over uit een maand naar keuze; daarna blijven ze staan tot je dat opnieuw doet.</p>${kolBalk()}</div>
   ${bgBlok('vast',b1,true,''+snapBalk(A))}
   ${bgBlok('eigen',b2,false,'Sparen, budgetten en verrekeningen, zoals Boodschappen of Sparen zomervakantie.')}
   <div class="sec"><div class="scroll"><table class="bg tot" ${tblW()}>${colgroup()}<tbody>
   <tr><td><strong>Totaal blok 1 en 2</strong></td>${TT.map(v=>`<td class="num${kl(v)}"><strong>${esc(eur(v))}</strong></td>`).join('')}<td></td></tr>
   </tbody></table></div></div>
-  ${bgBlok('inkomsten',b3,false,'Je salaris en andere inkomsten per maand.')}
+  ${bgBlok('inkomsten',b3,false,'',`<tr class="otm"><td>Over te maken betaalrekening</td>${OT.map(v=>`<td class="num">${esc(eur(v))}</td>`).join('')}<td></td></tr>`)}
   <div class="sec"><div class="scroll"><table class="bg tot" ${tblW()}>${colgroup()}${head().replace('Omschrijving','')}<tbody>
   <tr class="mb"><td>Maandbudget</td>${MB.map(v=>`<td class="num${kl(v)}">${esc(eur(v))}</td>`).join('')}<td></td></tr>
   </tbody></table></div><p class="hint" style="margin-top:6px">Inkomsten plus het totaal van blok 1 en 2.</p></div>`;
@@ -805,6 +810,7 @@ document.addEventListener('click',async e=>{
         b=S.beg.find(x=>x.id===key);if(!b)return;
         const{error}=await sb.from('begroting').update({omschrijving:oms,bedrag_nu:nu??0}).eq('id',key);if(error)throw error;b.omschrijving=oms;b.bedrag_nu=nu??0;
       }
+      const nobEl=$('#g-nob');if(nobEl&&!!b.niet_overmaken!==nobEl.checked){const{error}=await sb.from('begroting').update({niet_overmaken:nobEl.checked}).eq('id',b.id);if(error)throw error;b.niet_overmaken=nobEl.checked}
       const zet=ks.filter(k=>k.v!=null).map(k=>({begroting_id:b.id,kolom_id:k.id,bedrag:k.v}));
       if(zet.length){const{error}=await sb.from('begroting_waarden').upsert(zet,{onConflict:'begroting_id,kolom_id'});if(error)throw error}
       for(const k of ks.filter(k=>k.v==null&&S.bw[b.id+'|'+k.id]!=null)){const{error}=await sb.from('begroting_waarden').delete().eq('begroting_id',b.id).eq('kolom_id',k.id);if(error)throw error}
