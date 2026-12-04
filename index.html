@@ -66,7 +66,7 @@ td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
 .num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 tfoot td{font-weight:600;border-bottom:0}tfoot tr:first-child td{border-top:2px solid var(--ink)}
 .n{color:var(--neg)}.p{color:var(--pos)}.m{color:var(--mut)}
-.grp td{background:var(--soft);font-weight:600}.grp[data-grp]{cursor:pointer}.chev{display:inline-block;width:1.1em;color:var(--mut)}.ind{padding-left:22px}
+.grp td{background:var(--soft);font-weight:600}.grp td .tag,.grp td .m{font-weight:400}.grp[data-grp]{cursor:pointer}.chev{display:inline-block;width:1.1em;color:var(--mut)}.ind{padding-left:22px}
 .tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:99px;background:var(--soft);color:var(--mut);white-space:nowrap}
 .tag.k{background:light-dark(#fff1d6,#3a2c10);color:light-dark(#8a5a00,#f3c97a)}
 .tag.d{background:light-dark(#ffe4de,#3d1d17);color:var(--neg)}
@@ -105,7 +105,8 @@ code{overflow-wrap:anywhere;background:var(--soft);padding:2px 6px;border-radius
 .err{color:var(--neg);font-size:14px;min-height:1.2em;margin:0}
 details summary{cursor:pointer;color:var(--mut);padding:6px 0}
 footer{color:var(--mut);font-size:13px;padding:0 max(5vw,16px) 40px}
-@media(max-width:900px){.grid2{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:1100px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.grid2>.sec{overflow-x:auto}
 @media(max-width:600px){.figs{grid-template-columns:repeat(2,minmax(0,1fr))}.figs strong{font-size:20px}.mlab span:nth-child(even){visibility:hidden}}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
 html{scroll-padding-top:72px}
@@ -138,7 +139,7 @@ html{scroll-padding-top:72px}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 {
-const VERSIE='2026-12-04.18';
+const VERSIE='2026-12-04.19';
 const SUPABASE_URL='https://ifumjocqapnpykkbvuql.supabase.co';
 const SUPABASE_KEY='sb_publishable_D0LYm97BaNzOBZmooCl3Gg_mMVId9-2';
 const FUNCTIE='afschrift-lezen';
@@ -305,7 +306,9 @@ function postTable(rows,title,hint,neg){
   if(!rows.length)return`<div class="sec"><h2>${title}</h2><p class="hint">Nog niets gevonden.</p></div>`;
   const G=groups(rows).sort((a,b)=>Math.abs(sum(b[1].map(r=>r.pm)))-Math.abs(sum(a[1].map(r=>r.pm))));
   return`<div class="sec"><h2>${title}</h2><p class="hint">${hint}</p><table class="stack"><thead><tr><th>Categorie / subcategorie</th><th>Hoe vaak</th><th class="num">Per keer</th><th class="num">Per maand</th><th>Volgende</th></tr></thead><tbody>
-  ${G.map(([c,rs])=>{const key=title+'|'+c,op=S.open.has(key);return`<tr class="grp" data-grp="${esc(key)}" tabindex="0" aria-expanded="${op}"><td colspan="3"><span class="chev">${op?'▾':'▸'}</span>${esc(c)} <span class="m" style="font-weight:400">(${rs.length})</span></td><td class="num">${esc(eur(Math.abs(sum(rs.map(r=>r.pm)))))}</td><td></td></tr>`+(op?rs.map(r=>`<tr><td class="ind">${esc(subLabel(r.p)||r.p.n)}</td><td>${freqTag(r.freq)}</td><td class="num">${esc(eur(Math.abs(r.keer)))}</td><td class="num">${esc(eur(Math.abs(r.pm)))}</td><td class="m">${r.next?esc(kLabel(r.next)):''}</td></tr>`).join(''):'')}).join('')}
+  ${G.map(([c,rs])=>{const key=title+'|'+c,op=S.open.has(key);
+    if(!rs.some(r=>subLabel(r.p))){const r=rs[0];return`<tr class="grp"><td><span class="chev"></span>${esc(c)}</td><td>${freqTag(r.freq)}</td><td class="num">${esc(eur(Math.abs(r.keer)))}</td><td class="num">${esc(eur(Math.abs(r.pm)))}</td><td class="m">${r.next?esc(kLabel(r.next)):''}</td></tr>`}
+    return`<tr class="grp" data-grp="${esc(key)}" tabindex="0" aria-expanded="${op}"><td colspan="3"><span class="chev">${op?'▾':'▸'}</span>${esc(c)} <span class="m" style="font-weight:400">(${rs.length})</span></td><td class="num">${esc(eur(Math.abs(sum(rs.map(r=>r.pm)))))}</td><td></td></tr>`+(op?rs.map(r=>`<tr><td class="ind">${esc(subLabel(r.p)||r.p.n)}</td><td>${freqTag(r.freq)}</td><td class="num">${esc(eur(Math.abs(r.keer)))}</td><td class="num">${esc(eur(Math.abs(r.pm)))}</td><td class="m">${r.next?esc(kLabel(r.next)):''}</td></tr>`).join(''):'')}).join('')}
   </tbody><tfoot><tr><td>Totaal</td><td></td><td></td><td class="num ${neg?'n':'p'}">${esc(eur(Math.abs(sum(rows.map(r=>r.pm)))))}</td><td></td></tr></tfoot></table></div>`;
 }
 function yearGrid(A){
@@ -316,7 +319,7 @@ function yearGrid(A){
   return`<div class="sec"><h2>Jaaroverzicht ${y}</h2>
   <p class="hint">Alle bij- en afschrijvingen per categorie en subcategorie. Subcategorieën op "negeren" tellen niet mee in de totalen.</p>
   ${rows.length?`<div class="scroll"><table class="year"><thead><tr><th>Categorie / subcategorie</th>${MN.map(m=>`<th class="num">${m}</th>`).join('')}<th class="num">Totaal</th></tr></thead><tbody>
-  ${G.map(([c,rs])=>{const key='jaar|'+c,op=S.open.has(key);return`<tr class="grp" data-grp="${esc(key)}" tabindex="0" aria-expanded="${op}"><td><span class="chev">${op?'▾':'▸'}</span>${esc(c)}</td>${ks.map(k=>cell(r2(sum(rs.map(r=>r.m[k]||0))))).join('')}${cell(r2(sum(rs.map(r=>sum(ks.map(k=>r.m[k]||0))))))}</tr>`+(op?rs.map(r=>`<tr class="${r.p.role==='negeer'?'m':''}"><td class="ind">${esc(subLabel(r.p)||r.p.n)}${r.p.role==='eigen'?' <span class="tag">eigen</span>':''}${r.p.role==='negeer'?' <span class="tag">genegeerd</span>':''}</td>${ks.map(k=>cell(r.m[k]||0)).join('')}${cell(r2(sum(ks.map(k=>r.m[k]||0))))}</tr>`).join(''):'')}).join('')}
+  ${G.map(([c,rs])=>{const key='jaar|'+c,subs=rs.some(r=>subLabel(r.p)),op=subs&&S.open.has(key);return`<tr class="grp"${subs?` data-grp="${esc(key)}" tabindex="0" aria-expanded="${op}"`:''}><td><span class="chev">${subs?(op?'▾':'▸'):''}</span>${esc(c)}${!subs&&rs[0].p.role==='eigen'?' <span class="tag">eigen</span>':''}${!subs&&rs[0].p.role==='negeer'?' <span class="tag">genegeerd</span>':''}</td>${ks.map(k=>cell(r2(sum(rs.map(r=>r.m[k]||0))))).join('')}${cell(r2(sum(rs.map(r=>sum(ks.map(k=>r.m[k]||0))))))}</tr>`+(op?rs.map(r=>`<tr class="${r.p.role==='negeer'?'m':''}"><td class="ind">${esc(subLabel(r.p)||r.p.n)}${r.p.role==='eigen'?' <span class="tag">eigen</span>':''}${r.p.role==='negeer'?' <span class="tag">genegeerd</span>':''}</td>${ks.map(k=>cell(r.m[k]||0)).join('')}${cell(r2(sum(ks.map(k=>r.m[k]||0))))}</tr>`).join(''):'')}).join('')}
   </tbody><tfoot>
   <tr><td>Inkomsten</td>${T.map(t=>cell(t.in)).join('')}${cell(r2(sum(T.map(t=>t.in))))}</tr>
   <tr><td>Uitgaven</td>${T.map(t=>cell(-t.out)).join('')}${cell(r2(-sum(T.map(t=>t.out))))}</tr>
