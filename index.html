@@ -137,7 +137,7 @@ html{scroll-padding-top:72px}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 {
-const VERSIE='2026-12-04.14';
+const VERSIE='2026-12-04.15';
 const SUPABASE_URL='https://ifumjocqapnpykkbvuql.supabase.co';
 const SUPABASE_KEY='sb_publishable_D0LYm97BaNzOBZmooCl3Gg_mMVId9-2';
 const FUNCTIE='afschrift-lezen';
@@ -280,8 +280,7 @@ function renderBand(A){
   const dm=dataMonths();
   const k=S.bm&&S.bm>=dm[0]&&S.bm<=TODAY.slice(0,7)?S.bm:dm[dm.length-1];
   const ky=+k.slice(0,4);if(S.year!==ky)S.year=ky;
-  const ym=MN.map((_,i)=>monthTot(`${ky}-${pad(i+1)}`)),cur=monthTot(k),prev=monthTot(kOf(mIdx(k)-1));
-  const max=Math.max(1,...ym.map(x=>Math.max(x.in,x.out)))*1.08;
+  const cur=monthTot(k),prev=monthTot(kOf(mIdx(k)-1));
   const[y,m]=k.split('-');
   const vgl=prev.has?(cur.out-prev.out):null;
   b.innerHTML=`<div class="row" style="justify-content:space-between;align-items:center">
@@ -289,11 +288,6 @@ function renderBand(A){
     <div class="row" style="gap:6px"><button class="mnav" data-bm="${kOf(mIdx(k)-1)}" aria-label="Vorige maand" ${k<=dm[0]?'disabled':''}>‹</button><button class="mnav" data-bm="${kOf(mIdx(k)+1)}" aria-label="Volgende maand" ${k>=TODAY.slice(0,7)?'disabled':''}>›</button></div></div>
   <div class="big">${esc(eur(cur.out))}</div>
   <p class="sub">${cur.has?`Erin ${esc(eur(cur.in))}${vgl!==null?` · ${vgl>0.004?esc(eur(vgl))+' meer':vgl<-0.004?esc(eur(-vgl))+' minder':'evenveel'} eruit dan ${MN[(+m+10)%12]}`:''}`:'Nog geen transacties in deze maand.'}</p>
-  <div class="chart" role="img" aria-label="Per maand in ${ky}: inkomsten tegenover uitgaven">
-    ${ym.map(x=>`<button class="col${x.k===k?' sel':''}" data-bm="${x.k}" title="${esc(kLabel(x.k))}: in ${esc(eur(x.in))}, uit ${esc(eur(x.out))}"><i class="b-in" style="height:${x.in/max*100}%"></i><i class="b-out" style="height:${x.out/max*100}%"></i></button>`).join('')}
-  </div>
-  <div class="mlab">${MN.map((mm,i)=>`<span${`${ky}-${pad(i+1)}`===k?' class="sel"':''}>${mm}</span>`).join('')}</div>
-  <div class="legend"><span><b style="background:rgba(255,255,255,.3)"></b>Erin</span><span><b style="background:var(--lime)"></b>Eruit</span><span>Tik op een maand om hem te bekijken</span></div>
   <div class="figs">
     <div><small>Eruit</small><strong>${esc(eur0(cur.out))}</strong></div>
     <div><small>Erin</small><strong>${esc(eur0(cur.in))}</strong></div>
