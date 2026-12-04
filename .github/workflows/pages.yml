@@ -11,17 +11,17 @@ permissions:
   id-token: write
 
 # Komt er een nieuwe upload terwijl er nog een publicatie loopt,
-# dan wordt de oude afgebroken en gaat de nieuwste door.
+# dan wacht de nieuwe netjes tot de vorige klaar is (niet afbreken).
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   publiceren:
     runs-on: ubuntu-latest
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.p1.outputs.page_url || steps.p2.outputs.page_url || steps.p3.outputs.page_url }}
     steps:
       - name: Bestanden ophalen
         uses: actions/checkout@v4
@@ -34,6 +34,27 @@ jobs:
         with:
           path: .
 
+      # Publiceren, met twee extra pogingen als GitHub even hapert
       - name: Publiceren
-        id: deployment
+        id: p1
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+
+      - name: Even wachten (poging 2)
+        if: steps.p1.outcome == 'failure'
+        run: sleep 30
+
+      - name: Publiceren (poging 2)
+        id: p2
+        if: steps.p1.outcome == 'failure'
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+
+      - name: Even wachten (poging 3)
+        if: steps.p1.outcome == 'failure' && steps.p2.outcome == 'failure'
+        run: sleep 60
+
+      - name: Publiceren (poging 3)
+        id: p3
+        if: steps.p1.outcome == 'failure' && steps.p2.outcome == 'failure'
         uses: actions/deploy-pages@v4
