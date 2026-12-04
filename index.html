@@ -161,7 +161,7 @@ html{scroll-padding-top:72px}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 {
-const VERSIE='2026-12-04.20';
+const VERSIE='2026-12-04.22';
 const SUPABASE_URL='https://ifumjocqapnpykkbvuql.supabase.co';
 const SUPABASE_KEY='sb_publishable_D0LYm97BaNzOBZmooCl3Gg_mMVId9-2';
 const FUNCTIE='afschrift-lezen';
@@ -304,7 +304,7 @@ function renderBand(A){
   if(!S.ready){b.innerHTML='<div class="big">Laden…</div>';return}
   if(!A.D||S.tab!=='overzicht'){b.innerHTML='';return}
   const dm=dataMonths();
-  const k=S.bm&&S.bm>=dm[0]&&S.bm<=TODAY.slice(0,7)?S.bm:dm[dm.length-1];
+  const k=selMonth();
   const ky=+k.slice(0,4);if(S.year!==ky)S.year=ky;
   const cur=monthTot(k),prev=monthTot(kOf(mIdx(k)-1));
   const[y,m]=k.split('-');
@@ -323,15 +323,21 @@ function renderBand(A){
 }
 
 /* ---------- overzicht ---------- */
+function selMonth(){const dm=dataMonths();return S.bm&&S.bm>=dm[0]&&S.bm<=TODAY.slice(0,7)?S.bm:dm[dm.length-1]}
 const freqTag=f=>`<span class="tag ${f==='maand'?'':'k'}">${FL[f]}</span>`;
-function postTable(rows,title,hint,neg){
-  if(!rows.length)return`<div class="sec"><h2>${title}</h2><p class="hint">Nog niets gevonden.</p></div>`;
-  const G=groups(rows).sort((a,b)=>Math.abs(sum(b[1].map(r=>r.pm)))-Math.abs(sum(a[1].map(r=>r.pm))));
-  return`<div class="sec"><h2>${title}</h2><p class="hint">${hint}</p><table class="stack"><thead><tr><th>Categorie / subcategorie</th><th>Hoe vaak</th><th class="num">Per keer</th><th class="num">Per maand</th><th>Volgende</th></tr></thead><tbody>
-  ${G.map(([c,rs])=>{const key=title+'|'+c,op=S.open.has(key);
-    if(!rs.some(r=>subLabel(r.p))){const r=rs[0];return`<tr class="grp"><td><span class="chev"></span>${esc(c)}</td><td>${freqTag(r.freq)}</td><td class="num">${esc(eur(Math.abs(r.keer)))}</td><td class="num">${esc(eur(Math.abs(r.pm)))}</td><td class="m">${r.next?esc(kLabel(r.next)):''}</td></tr>`}
-    return`<tr class="grp" data-grp="${esc(key)}" tabindex="0" aria-expanded="${op}"><td colspan="3"><span class="chev">${op?'▾':'▸'}</span>${esc(c)} <span class="m" style="font-weight:400">(${rs.length})</span></td><td class="num">${esc(eur(Math.abs(sum(rs.map(r=>r.pm)))))}</td><td></td></tr>`+(op?rs.map(r=>`<tr><td class="ind">${esc(subLabel(r.p)||r.p.n)}</td><td>${freqTag(r.freq)}</td><td class="num">${esc(eur(Math.abs(r.keer)))}</td><td class="num">${esc(eur(Math.abs(r.pm)))}</td><td class="m">${r.next?esc(kLabel(r.next)):''}</td></tr>`).join(''):'')}).join('')}
-  </tbody><tfoot><tr><td>Totaal</td><td></td><td></td><td class="num ${neg?'n':'p'}">${esc(eur(Math.abs(sum(rows.map(r=>r.pm)))))}</td><td></td></tr></tfoot></table></div>`;
+// Wat er in maand k echt is af- of bijgeschreven, per categorie en subcategorie
+function maandTabel(A,k,uit){
+  const titel=uit?'Wat eruit ging':'Wat erin kwam';
+  const rows=A.rows.filter(r=>r.p.role!=='negeer').map(r=>({...r,v:r2(r.m[k]||0),dagen:(S.byM[k]||[]).filter(t=>t.p===r.p.id).map(t=>+t.d.slice(8))})).filter(r=>uit?r.v<-.004:r.v>.004);
+  const[y,m]=k.split('-'),mnd=`${MF[+m-1]} ${y}`;
+  if(!rows.length)return`<div class="sec"><h2>${titel}</h2><p class="hint">Niets in ${mnd}.</p></div>`;
+  const G=groups(rows).sort((a,b)=>Math.abs(sum(b[1].map(r=>r.v)))-Math.abs(sum(a[1].map(r=>r.v))));
+  const dag=r=>[...new Set(r.dagen)].sort((a,b)=>a-b).map(d=>`${d} ${MN[+m-1]}`).join(', ');
+  return`<div class="sec"><h2>${titel}</h2><p class="hint">In ${mnd}, per categorie.</p><table class="stack"><thead><tr><th>Categorie / subcategorie</th><th>Datum</th><th class="num">Bedrag</th></tr></thead><tbody>
+  ${G.map(([c,rs])=>{const key=titel+'|'+c,op=S.open.has(key);
+    if(!rs.some(r=>subLabel(r.p)))return`<tr class="grp"><td><span class="chev"></span>${esc(c)}</td><td class="m">${esc(dag(rs[0]))}</td><td class="num">${esc(eur(Math.abs(rs[0].v)))}</td></tr>`;
+    return`<tr class="grp" data-grp="${esc(key)}" tabindex="0" aria-expanded="${op}"><td colspan="2"><span class="chev">${op?'▾':'▸'}</span>${esc(c)} <span class="m">(${rs.length})</span></td><td class="num">${esc(eur(Math.abs(sum(rs.map(r=>r.v)))))}</td></tr>`+(op?rs.map(r=>`<tr><td class="ind">${esc(subLabel(r.p)||'Overig')}</td><td class="m">${esc(dag(r))}</td><td class="num">${esc(eur(Math.abs(r.v)))}</td></tr>`).join(''):'')}).join('')}
+  </tbody><tfoot><tr><td>Totaal</td><td></td><td class="num ${uit?'n':'p'}">${esc(eur(Math.abs(r2(sum(rows.map(r=>r.v))))))}</td></tr></tfoot></table></div>`;
 }
 function yearGrid(A){
   const y=S.year,ks=MN.map((_,i)=>`${y}-${pad(i+1)}`),order={eigen:0,vast:1,negeer:2};
@@ -350,7 +356,7 @@ function yearGrid(A){
 }
 function vOverzicht(A){
   if(!A.D)return`<div class="empty"><h2>Begin met een paar screenshots</h2><p>Maak in je bank-app screenshots van de transacties op je vaste-lastenrekening, bij voorkeur van de afgelopen maanden. Lees ze in en kies welke regels je overneemt. Hoe meer maanden je inleest, hoe completer je overzicht.</p><button class="pri" data-go="inlezen">Screenshots inlezen</button></div>`;
-  return`<div class="grid2">${postTable(A.uit,'Wat eruit gaat','Vaste lasten, omgerekend naar een bedrag per maand.',true)}${postTable(A.inn,'Wat erin komt','Je eigen overboekingen en vaste inkomsten zoals toeslagen, omgerekend naar een bedrag per maand.',false)}</div>${yearGrid(A)}`;
+  return yearGrid(A);
 }
 
 /* ---------- inlezen ---------- */
