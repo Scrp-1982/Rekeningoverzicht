@@ -21,7 +21,16 @@ h2{font-size:22px;margin:0 0 4px;line-height:1.2}
 .band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
 .wrap{max-width:1240px;margin:0 auto}
 .top{background:var(--band);color:#fff}
-.brand{display:flex;align-items:center;gap:10px;margin-bottom:18px;font:600 15px "Inter Tight",Inter,sans-serif;color:#fff}.brand .mark{width:40px;height:40px;flex:none}
+.brand{position:relative;display:flex;align-items:center;gap:10px;margin-bottom:18px;font:600 15px "Inter Tight",Inter,sans-serif;color:#fff}.brand .mark{width:40px;height:40px;flex:none;display:block}
+.menubtn{all:unset;cursor:pointer;position:relative;display:block;border-radius:50%;line-height:0}
+.menubtn:focus-visible{outline:3px solid var(--coral);outline-offset:3px}
+.burger{position:absolute;right:-4px;bottom:-4px;width:18px;height:18px;border-radius:50%;background:var(--lime);box-shadow:0 0 0 2px var(--band)}
+.burger::before{content:"";position:absolute;left:4px;right:4px;top:5px;height:8px;background:linear-gradient(#00463c 0 2px,transparent 2px 3px,#00463c 3px 5px,transparent 5px 6px,#00463c 6px 8px)}
+.menu{position:absolute;top:52px;left:0;z-index:30;min-width:240px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.25);padding:6px;display:grid}
+.menu[hidden]{display:none}
+.menu a{color:var(--ink);text-decoration:none;font:500 16px Inter,sans-serif;padding:12px 14px;border-radius:8px}
+.menu a:hover,.menu a[aria-current=page]{background:var(--soft)}
+.menu button{justify-content:flex-start;text-align:left;border-top:1px solid var(--line);border-radius:0 0 8px 8px;margin-top:4px;padding:12px 14px;min-height:44px}
 .top:has(#band:empty){padding-block:16px}.top:has(#band:empty) .brand{margin-bottom:0}
 .top .lead{margin:0;font-size:17px;color:var(--lime)}
 .big{font-size:clamp(44px,8vw,76px);line-height:1.02;margin:4px 0 6px;font-variant-numeric:tabular-nums}
@@ -77,6 +86,9 @@ input[type=checkbox]{width:22px;height:22px;min-height:0;accent-color:var(--acc)
 .shots{display:flex;flex-wrap:wrap;gap:12px;margin:16px 0}
 .shot{width:110px;overflow-wrap:anywhere;font-size:12px;color:var(--mut);text-align:center}
 .shot img{width:96px;height:150px;object-fit:cover;object-position:top;border-radius:8px;border:1px solid var(--line);display:block;margin-bottom:4px}
+.thumb{all:unset;cursor:zoom-in;display:block}
+.big-ov{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.85);display:flex;flex-direction:column;align-items:center;gap:12px;padding:16px;overflow:auto}
+.big-ov[hidden]{display:none}.big-ov img{max-width:min(520px,100%);height:auto;border-radius:8px}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-size:15px;max-width:90vw;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
 .toast.on{opacity:1}
 .empty{padding:28px;border:1px solid var(--line);border-radius:14px;max-width:640px}
@@ -97,27 +109,31 @@ html{scroll-padding-top:72px}
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<header class="top band"><div class="wrap"><div class="brand"><svg class="mark" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs>
+<header class="top band"><div class="wrap"><div class="brand"><button class="menubtn" id="menuBtn" aria-haspopup="true" aria-expanded="false" aria-controls="menu" aria-label="Menu"><svg class="mark" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs>
 <mask id="cr"><rect width="512" height="512" fill="#000"/><circle cx="256" cy="256" r="224" fill="#fff"/><circle cx="256" cy="226" r="208" fill="#000"/></mask>
 <clipPath id="boven"><path d="M0 0H512V196L392 226Q262 372 126 322L0 280Z"/></clipPath>
 <linearGradient id="nv" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#9fd9b4"/><stop offset="1" stop-color="#e6f5c8"/></linearGradient>
 <linearGradient id="gr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fa79b"/><stop offset="1" stop-color="#5f8a7d"/></linearGradient>
-</defs><rect width="512" height="512" rx="0" fill="#00463c"/><g transform="translate(0.0 0.0) scale(1.0)"><g transform="translate(0.0 0.0) scale(1.0)"><path d="M60 230A198 198 0 0 1 452 230" fill="none" stroke="url(#gr)" stroke-width="16" stroke-linecap="round"/><rect width="512" height="512" fill="url(#nv)" mask="url(#cr)"/><rect x="146" y="282" width="44" height="122" rx="4" fill="url(#nv)"/><rect x="206" y="238" width="44" height="166" rx="4" fill="url(#nv)"/><rect x="266" y="190" width="44" height="214" rx="4" fill="url(#nv)"/><rect x="326" y="138" width="44" height="266" rx="4" fill="url(#nv)"/><g clip-path="url(#boven)"><rect x="146" y="282" width="44" height="122" rx="4" fill="url(#gr)"/><rect x="206" y="238" width="44" height="166" rx="4" fill="url(#gr)"/><rect x="266" y="190" width="44" height="214" rx="4" fill="url(#gr)"/><rect x="326" y="138" width="44" height="266" rx="4" fill="url(#gr)"/></g><path d="M118 318Q262 372 382 238" fill="none" stroke="#00463c" stroke-width="34" stroke-linecap="round"/><polygon points="414,202 400,272 340,226" fill="#00463c" stroke="#00463c" stroke-width="18" stroke-linejoin="round"/><path d="M118 318Q262 372 382 238" fill="none" stroke="url(#nv)" stroke-width="14" stroke-linecap="round"/><polygon points="412,206 396,264 348,226" fill="#e6f5c8" stroke="#e6f5c8" stroke-width="4" stroke-linejoin="round"/></g></g></svg><span>Rekeningoverzicht</span></div></div><div class="wrap" id="band"><div class="big">Laden…</div></div></header>
-<nav id="nav" hidden><div class="wrap" id="tabs">
-<a href="#overzicht" data-tab="overzicht">Overzicht</a>
+</defs><rect width="512" height="512" rx="0" fill="#00463c"/><g transform="translate(0.0 0.0) scale(1.0)"><g transform="translate(0.0 0.0) scale(1.0)"><path d="M60 230A198 198 0 0 1 452 230" fill="none" stroke="url(#gr)" stroke-width="16" stroke-linecap="round"/><rect width="512" height="512" fill="url(#nv)" mask="url(#cr)"/><rect x="146" y="282" width="44" height="122" rx="4" fill="url(#nv)"/><rect x="206" y="238" width="44" height="166" rx="4" fill="url(#nv)"/><rect x="266" y="190" width="44" height="214" rx="4" fill="url(#nv)"/><rect x="326" y="138" width="44" height="266" rx="4" fill="url(#nv)"/><g clip-path="url(#boven)"><rect x="146" y="282" width="44" height="122" rx="4" fill="url(#gr)"/><rect x="206" y="238" width="44" height="166" rx="4" fill="url(#gr)"/><rect x="266" y="190" width="44" height="214" rx="4" fill="url(#gr)"/><rect x="326" y="138" width="44" height="266" rx="4" fill="url(#gr)"/></g><path d="M118 318Q262 372 382 238" fill="none" stroke="#00463c" stroke-width="34" stroke-linecap="round"/><polygon points="414,202 400,272 340,226" fill="#00463c" stroke="#00463c" stroke-width="18" stroke-linejoin="round"/><path d="M118 318Q262 372 382 238" fill="none" stroke="url(#nv)" stroke-width="14" stroke-linecap="round"/><polygon points="412,206 396,264 348,226" fill="#e6f5c8" stroke="#e6f5c8" stroke-width="4" stroke-linejoin="round"/></g></g></svg><span class="burger" aria-hidden="true"></span></button><span>Rekeningoverzicht</span>
+<div class="menu" id="menu" hidden>
 <a href="#inlezen" data-tab="inlezen">Screenshots inlezen</a>
-<a href="#transacties" data-tab="transacties">Transacties</a>
 <a href="#categorieen" data-tab="categorieen">Categorieën</a>
 <a href="#account" data-tab="account">Account</a>
+<button class="ghost" data-act="logout">Uitloggen</button>
+</div></div></div><div class="wrap" id="band"><div class="big">Laden…</div></div></header>
+<nav id="nav" hidden><div class="wrap" id="tabs">
+<a href="#overzicht" data-tab="overzicht">Overzicht</a>
+<a href="#transacties" data-tab="transacties">Transacties</a>
 </div></nav>
 <main class="band"><div class="wrap" id="view"></div></main>
 <footer id="versie"></footer>
 <input type="file" id="file" accept="image/*" multiple hidden>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div id="big" class="big-ov" hidden><img alt="Screenshot"><button class="pri" data-act="bigClose">Sluiten</button></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 {
-const VERSIE='2026-12-04.10';
+const VERSIE='2026-12-04.13';
 const SUPABASE_URL='https://ifumjocqapnpykkbvuql.supabase.co';
 const SUPABASE_KEY='sb_publishable_D0LYm97BaNzOBZmooCl3Gg_mMVId9-2';
 const FUNCTIE='afschrift-lezen';
@@ -255,7 +271,7 @@ function renderBand(A){
   if(S.mfaCode){b.innerHTML='<div class="big">Code invoeren</div><p class="sub">Tweestapsverificatie is verplicht voor deze app.</p>';return}
   if(S.mfaSetup){b.innerHTML='<div class="big">Tweestapsverificatie instellen</div><p class="sub">Voordat je je gegevens kunt zien, koppel je eenmalig een authenticator-app.</p>';return}
   if(!S.ready){b.innerHTML='<div class="big">Laden…</div>';return}
-  if(!A.D){b.innerHTML='';return}
+  if(!A.D||S.tab!=='overzicht'){b.innerHTML='';return}
   const Y=A.yHas,n=Y.length||1,TI=sum(Y.map(x=>x.in)),TO=sum(Y.map(x=>x.out));
   const max=Math.max(1,...A.yearMonths.map(x=>Math.max(x.in,x.out)))*1.08;
   const years=[...new Set([NOW.getFullYear(),...dataMonths().map(k=>+k.slice(0,4))])].sort((a,b)=>b-a);
@@ -310,7 +326,7 @@ const lists=()=>`<datalist id="postlist">${S.posts.map(p=>`<option value="${esc(
 function markDups(){
   const seen=new Set();
   for(const r of S.pend){
-    const ex=(S.byM[String(r.d).slice(0,7)]||[]).some(t=>t.d===r.d&&t.a===r.a);
+    const ex=okDate(r.d)&&(S.byM[r.d.slice(0,7)]||[]).some(t=>t.d===r.d&&t.a===r.a&&((postById(t.p)?.n||'').toLowerCase()===String(r.pn).trim().toLowerCase()||norm(t.o)===norm(r.o)));
     const key=r.d+'|'+r.a+'|'+norm(r.o);
     const was=r.dup;r.dup=ex?'al verwerkt':(seen.has(key)?'dubbel':'');if(r.dup&&!was)r.on=false;
     seen.add(key);
@@ -318,11 +334,10 @@ function markDups(){
 }
 function vInlezen(){
   const n=S.pend.filter(r=>r.on).length;
-  return`<div class="sec"><h2>Screenshots inlezen</h2><p class="hint">Gebruik screenshots van je vaste-lastenrekening. Op je telefoon kies je ze uit je foto's, op de computer kun je ook plakken met Ctrl+V. Screenshots worden niet bewaard: na het uitlezen gooit de app ze direct weg.</p>
+  return`<div class="sec"><h2>Screenshots inlezen</h2><p class="hint">Gebruik screenshots van je vaste-lastenrekening. Op je telefoon kies je ze uit je foto's, op de computer kun je ook plakken met Ctrl+V. Screenshots worden nergens opgeslagen: ze staan alleen tijdelijk in je browser, zodat je kunt vergelijken, en verdwijnen zodra je de regels overneemt.</p>
   <label class="drop" id="drop" for="file"><strong>Kies screenshots of sleep ze hierheen</strong><span class="m">Meerdere tegelijk kan</span></label>
-  ${S.done?`<p class="hint" style="margin-top:12px">${S.done} ${S.done===1?'screenshot':'screenshots'} uitgelezen en weggegooid.</p>`:''}
-  ${S.shots.length?`<div class="shots">${S.shots.map(s=>`<div class="shot"><img src="${s.url}" alt="">${esc(s.status)}${s.fout&&s.status==='niet gelukt'?`<br><span class="n">${esc(s.fout)}</span>`:''}</div>`).join('')}</div>
-  <div class="row"><button class="pri" data-act="read" ${S.busy?'disabled':''}>${S.busy?'Bezig met uitlezen…':S.shots.some(s=>s.status==='niet gelukt')?'Opnieuw proberen':'Lees screenshots uit'}</button><button class="ghost" data-act="clearShots">Screenshots weghalen</button></div>`:''}
+  ${S.shots.length?`<div class="shots">${S.shots.map(s=>`<div class="shot"><button class="thumb" data-big="${s.id}" aria-label="Screenshot ${s.nr} groot bekijken"><img src="${s.url}" alt=""></button>#${s.nr} · ${esc(s.status)}${s.fout&&s.status==='niet gelukt'?`<br><span class="n">${esc(s.fout)}</span>`:''}</div>`).join('')}</div>
+  <div class="row"><button class="pri" data-act="read" ${S.busy?'disabled':''}>${S.busy?'Bezig met uitlezen…':S.shots.some(s=>s.status==='niet gelukt')?'Opnieuw proberen':S.shots.every(s=>s.klaar)?'Alles uitgelezen':'Lees screenshots uit'}</button><button class="ghost" data-act="clearShots">Screenshots weghalen</button></div>`:''}
   </div>
   ${S.pend.length?`<div class="sec"><h2>Kies wat je overneemt</h2><p class="hint">Controleer de regels en pas aan waar nodig. De categorie die je kiest, onthoudt de app voor de volgende keer, en bij een bekende categorie vult hij de subcategorie zelf in. Een bedrag dat op dezelfde dag al verwerkt is, staat uitgevinkt.</p>
   <div class="row" style="margin-bottom:8px"><button class="ghost" data-act="all">Alles aanvinken</button><button class="ghost" data-act="none">Alles uitvinken</button></div>
@@ -333,7 +348,7 @@ function vInlezen(){
   <td><input id="p${r.id}pn" data-pi="${i}" data-f="pn" list="postlist" value="${esc(r.pn)}"></td>
   <td><input id="p${r.id}cn" data-pi="${i}" data-f="cn" list="catlist" value="${esc(r.cn||'')}" placeholder="Bijvoorbeeld Zorg"></td>
   <td><input id="p${r.id}a" data-pi="${i}" data-f="a" inputmode="decimal" style="text-align:right" value="${esc(amtIn(r.a))}"></td>
-  <td>${r.dup?`<span class="tag d">${esc(r.dup)}</span>`:''}${r.np?' <span class="tag">nieuw</span>':''}</td></tr>`).join('')}
+  <td>${r.shot?`<span class="tag">#${r.shot}</span> `:''}${r.dup?`<span class="tag d">${esc(r.dup)}</span> `:''}${!okDate(r.d)?'<span class="tag d">datum invullen</span> ':''}${!isFinite(r.a)?'<span class="tag d">bedrag invullen</span> ':''}${r.np?'<span class="tag">nieuw</span>':''}</td></tr>`).join('')}
   </tbody></table>
   <div class="row" style="margin-top:14px"><button class="pri" data-act="commit" ${S.busy?'disabled':''}>Neem ${n} ${n===1?'regel':'regels'} over</button><button data-act="addPend">Regel toevoegen</button><button class="ghost" data-act="clearPend">Lijst wissen</button></div></div>`:
   `<div class="sec"><button data-act="addPend">Of voeg een regel met de hand toe</button></div>`}`;
@@ -413,13 +428,13 @@ function vLogin(){
 function render(){
   const fid=document.activeElement?.id;
   $('#versie').textContent='Versie '+VERSIE;
-  $('#nav').hidden=!S.user;
+  $('#nav').hidden=!S.user;document.querySelector('.burger').hidden=!S.user||S.mfaCode||S.mfaSetup;
   if(!sb){$('#view').innerHTML='<p class="err">De verbinding met Supabase kon niet geladen worden. Controleer je internet en herlaad de pagina.</p>';return}
   if(!S.user){renderBand(null);$('#view').innerHTML=vLogin();return}
   if(S.mfaCode||S.mfaSetup){$('#nav').hidden=true;renderBand(null);$('#view').innerHTML=S.mfaCode?vMfaCode():vMfaSetup();return}
   const A=analyse();
   renderBand(A);
-  for(const a of document.querySelectorAll('#tabs a'))a.dataset.tab===S.tab?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current');
+  for(const a of document.querySelectorAll('a[data-tab]'))a.dataset.tab===S.tab?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current');
   const v=$('#view');
   if(!S.ready){v.innerHTML='<p class="hint">Gegevens laden…</p>';return}
   v.innerHTML=S.tab==='account'?vAccount():S.tab==='inlezen'?vInlezen():S.tab==='transacties'?vTransacties():S.tab==='categorieen'?vCategorieen(A):vOverzicht(A);
@@ -432,7 +447,7 @@ function go(t){S.tab=t;try{if(location.hash!=='#'+t)history.replaceState(null,''
 function addShots(files){
   const imgs=[...files].filter(f=>f.type.startsWith('image/'));
   if(!imgs.length)return;
-  for(const f of imgs)S.shots.push({id:crypto.randomUUID(),file:f,url:URL.createObjectURL(f),status:'klaar om te lezen'});
+  for(const f of imgs)S.shots.push({id:crypto.randomUUID(),nr:S.shots.length+1,file:f,url:URL.createObjectURL(f),status:'klaar om te lezen'});
   if(S.tab!=='inlezen')go('inlezen');else render();
 }
 async function naarBase64(file){
@@ -458,27 +473,26 @@ async function leesEen(s){
     if(error)throw new Error(await functieFout(error));
     let n=0;
     for(const t of data?.transacties||[]){
-      const a=Number(t.bedrag);if(!isFinite(a)||!a)continue;
+      const a=t.bedrag==null?NaN:Number(t.bedrag);
       const rp=matchRule(t.omschrijving);
       const pn=rp?rp.n:(t.subcategorie||String(t.omschrijving||'').slice(0,30));
       const ex=postByName(pn);
       const cn=(ex&&catById(ex.c)?.naam)||t.categorie||'';
-      S.pend.push({id:crypto.randomUUID(),on:true,d:okDate(t.datum)?t.datum:TODAY,o:t.omschrijving||'',pn,cn,a:r2(a),np:!ex});n++;
+      S.pend.push({id:crypto.randomUUID(),on:true,d:okDate(t.datum)?t.datum:'',o:t.omschrijving||'',pn,cn,a:isFinite(a)?r2(a):NaN,np:!ex,shot:s.nr});n++;
     }
-    s.status='uitgelezen';URL.revokeObjectURL(s.url);s.file=null;S.done++;
+    s.status=`${n} ${n===1?'regel':'regels'}`;s.klaar=true;s.file=null;S.done++;
     return n;
   }catch(e){s.status='niet gelukt';s.fout=e.message||String(e);return -1}
 }
 async function readShots(){
   if(S.busy)return;
-  const todo=S.shots.filter(s=>s.status!=='uitgelezen'&&s.status!=='bezig…');
+  const todo=S.shots.filter(s=>!s.klaar&&s.status!=='bezig…');
   if(!todo.length)return;
   S.busy=true;render();
   let added=0,mislukt=[];
   const rij=todo.slice();
   async function werker(){while(rij.length){const s=rij.shift();const n=await leesEen(s);if(n<0)mislukt.push(s.fout);else added+=n;render()}}
   await Promise.all([werker(),werker()]);
-  S.shots=S.shots.filter(s=>s.status!=='uitgelezen');
   markDups();
   S.busy=false;render();
   if(mislukt.length)toast(`${mislukt.length} ${mislukt.length===1?'screenshot':'screenshots'} niet gelukt: ${mislukt[0]}`);
@@ -488,7 +502,8 @@ async function readShots(){
 async function commit(){
   const sel=S.pend.filter(r=>r.on);
   if(!sel.length){toast('Vink eerst regels aan.');return}
-  if(sel.some(r=>!okDate(r.d)||!isFinite(r.a)||!r.a)){toast('Een aangevinkte regel heeft geen geldige datum of bedrag.');return}
+  const leeg=sel.filter(r=>!okDate(r.d)||!isFinite(r.a)||!r.a).length;
+  if(leeg){toast(`Vul bij ${leeg} aangevinkte ${leeg===1?'regel':'regels'} eerst de datum of het bedrag in.`);return}
   S.busy=true;render();
   try{
     const rows=[],keys=[];
@@ -511,11 +526,15 @@ async function commit(){
 
 /* ---------- events ---------- */
 document.addEventListener('click',async e=>{
+  const bg=e.target.closest('[data-big]');if(bg){const s=S.shots.find(x=>x.id===bg.dataset.big);if(s){const o=$('#big');o.querySelector('img').src=s.url;o.hidden=false}return}
+  if(e.target.closest('[data-act="bigClose"]')||e.target.id==='big'){$('#big').hidden=true;return}
   const g=e.target.closest('[data-go]');if(g){go(g.dataset.go);return}
-  const tab=e.target.closest('#tabs a');if(tab){e.preventDefault();go(tab.dataset.tab);return}
+  const mb=e.target.closest('#menuBtn');if(mb){if(!S.user||S.mfaCode||S.mfaSetup)return;const m=$('#menu');m.hidden=!m.hidden;mb.setAttribute('aria-expanded',String(!m.hidden));return}
+  if(!e.target.closest('#menu')&&!$('#menu').hidden){$('#menu').hidden=true;$('#menuBtn').setAttribute('aria-expanded','false')}
+  const tab=e.target.closest('a[data-tab]');if(tab){e.preventDefault();$('#menu').hidden=true;$('#menuBtn').setAttribute('aria-expanded','false');go(tab.dataset.tab);return}
   const a=e.target.closest('[data-act]');
   if(a){const act=a.dataset.act;
-    if(act==='logout'){await sb.auth.signOut();return}
+    if(act==='logout'){$('#menu').hidden=true;await sb.auth.signOut();return}
     if(act==='enroll'){
       try{
         const{data:l}=await sb.auth.mfa.listFactors();
@@ -566,7 +585,7 @@ document.addEventListener('change',async e=>{
     const r=S.pend[+el.dataset.pi];if(!r)return;
     if(f==='on')r.on=el.checked;
     else if(f==='a')r.a=parseAmt(el.value);
-    else if(f==='pn'){r.pn=el.value.trim();const ex=postByName(r.pn);r.np=!!r.pn&&!ex;if(ex)r.cn=catById(ex.c)?.naam||''}
+    else if(f==='pn'){const prev=postByName(r.pn);const oud=prev?(catById(prev.c)?.naam||''):'';r.pn=el.value.trim();const ex=postByName(r.pn);r.np=!!r.pn&&!ex;if(ex&&catById(ex.c)&&(!r.cn||r.cn===oud))r.cn=catById(ex.c).naam}
     else if(f==='cn')r.cn=el.value.trim();
     else r[f]=el.value;
     if(f!=='on')markDups();render();return;
@@ -580,6 +599,7 @@ document.addEventListener('change',async e=>{
       else if(f==='pn'){const p=await ensurePost(el.value);const{error}=await sb.from('transacties').update({subcategorie_id:p.id}).eq('id',t.id);if(error)throw error;t.p=p.id;await onthoud([[norm(t.o),p.id]])}
       else if(f==='d'){if(!okDate(el.value)){render();return}const{error}=await sb.from('transacties').update({datum:el.value}).eq('id',t.id);if(error)throw error;t.d=el.value;indexTx()}
       else{const{error}=await sb.from('transacties').update({omschrijving:el.value}).eq('id',t.id);if(error)throw error;t.o=el.value}
+      toast('Opgeslagen.');
     }catch(err){fout('Opslaan',err)}
     render();return;
   }
@@ -593,6 +613,7 @@ document.addEventListener('change',async e=>{
         const{error}=await sb.from('subcategorieen').update({vast_bedrag:v}).eq('id',p.id);if(error)throw error;p.b=v}
       else if(f==='role'){const{error}=await sb.from('subcategorieen').update({soort:el.value}).eq('id',p.id);if(error)throw error;p.role=el.value}
       else if(f==='freq'){const{error}=await sb.from('subcategorieen').update({frequentie:el.value}).eq('id',p.id);if(error)throw error;p.freq=el.value}
+      toast('Opgeslagen.');
     }catch(err){fout('Opslaan',err)}
     render();
   }
@@ -639,6 +660,7 @@ document.addEventListener('dragover',e=>{const d=e.target.closest?.('#drop');if(
 document.addEventListener('dragleave',e=>{const d=e.target.closest?.('#drop');if(d)d.classList.remove('over')});
 document.addEventListener('drop',e=>{const d=e.target.closest?.('#drop');if(d){e.preventDefault();d.classList.remove('over');addShots(e.dataTransfer.files)}});
 document.addEventListener('paste',e=>{if(!S.user)return;const fs=[...(e.clipboardData?.files||[])];if(fs.some(f=>f.type.startsWith('image/'))){e.preventDefault();addShots(fs)}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#menu').hidden){$('#menu').hidden=true;$('#menuBtn').setAttribute('aria-expanded','false');$('#menuBtn').focus()}});
 window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(TABS.includes(h)&&h!==S.tab){S.tab=h;render()}});
 
 /* ---------- start ---------- */
