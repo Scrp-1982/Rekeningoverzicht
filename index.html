@@ -5,6 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#00463c">
 <title>Rekeningoverzicht</title>
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Financiën">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -16,6 +21,7 @@ h2{font-size:22px;margin:0 0 4px;line-height:1.2}
 .band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
 .wrap{max-width:1240px;margin:0 auto}
 .top{background:var(--band);color:#fff}
+.brand{display:flex;align-items:center;gap:10px;margin-bottom:18px;font:600 15px "Inter Tight",Inter,sans-serif;color:#fff}.brand .mark{width:40px;height:40px;flex:none}
 .top .lead{margin:0;font-size:17px;color:var(--lime)}
 .big{font-size:clamp(44px,8vw,76px);line-height:1.02;margin:4px 0 6px;font-variant-numeric:tabular-nums}
 .top .sub{margin:0;color:rgba(255,255,255,.78);font-size:15px;max-width:70ch}
@@ -87,7 +93,12 @@ html{scroll-padding-top:72px}
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<header class="top band"><div class="wrap" id="band"><p class="lead">Rekeningoverzicht</p><div class="big">Laden…</div></div></header>
+<header class="top band"><div class="wrap"><div class="brand"><svg class="mark" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs>
+<mask id="cr"><rect width="512" height="512" fill="#000"/><circle cx="256" cy="256" r="224" fill="#fff"/><circle cx="256" cy="226" r="208" fill="#000"/></mask>
+<clipPath id="boven"><path d="M0 0H512V196L392 226Q262 372 126 322L0 280Z"/></clipPath>
+<linearGradient id="nv" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#9fd9b4"/><stop offset="1" stop-color="#e6f5c8"/></linearGradient>
+<linearGradient id="gr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fa79b"/><stop offset="1" stop-color="#5f8a7d"/></linearGradient>
+</defs><rect width="512" height="512" rx="0" fill="#00463c"/><g transform="translate(0.0 0.0) scale(1.0)"><g transform="translate(0.0 0.0) scale(1.0)"><path d="M60 230A198 198 0 0 1 452 230" fill="none" stroke="url(#gr)" stroke-width="16" stroke-linecap="round"/><rect width="512" height="512" fill="url(#nv)" mask="url(#cr)"/><rect x="146" y="282" width="44" height="122" rx="4" fill="url(#nv)"/><rect x="206" y="238" width="44" height="166" rx="4" fill="url(#nv)"/><rect x="266" y="190" width="44" height="214" rx="4" fill="url(#nv)"/><rect x="326" y="138" width="44" height="266" rx="4" fill="url(#nv)"/><g clip-path="url(#boven)"><rect x="146" y="282" width="44" height="122" rx="4" fill="url(#gr)"/><rect x="206" y="238" width="44" height="166" rx="4" fill="url(#gr)"/><rect x="266" y="190" width="44" height="214" rx="4" fill="url(#gr)"/><rect x="326" y="138" width="44" height="266" rx="4" fill="url(#gr)"/></g><path d="M118 318Q262 372 382 238" fill="none" stroke="#00463c" stroke-width="34" stroke-linecap="round"/><polygon points="414,202 400,272 340,226" fill="#00463c" stroke="#00463c" stroke-width="18" stroke-linejoin="round"/><path d="M118 318Q262 372 382 238" fill="none" stroke="url(#nv)" stroke-width="14" stroke-linecap="round"/><polygon points="412,206 396,264 348,226" fill="#e6f5c8" stroke="#e6f5c8" stroke-width="4" stroke-linejoin="round"/></g></g></svg><span>Rekeningoverzicht</span></div></div><div class="wrap" id="band"><div class="big">Laden…</div></div></header>
 <nav id="nav" hidden><div class="wrap" id="tabs">
 <a href="#overzicht" data-tab="overzicht">Overzicht</a>
 <a href="#inlezen" data-tab="inlezen">Screenshots inlezen</a>
@@ -103,7 +114,7 @@ html{scroll-padding-top:72px}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 {
-const VERSIE='2026-12-04.1';
+const VERSIE='2026-12-04.5';
 const SUPABASE_URL='https://ifumjocqapnpykkbvuql.supabase.co';
 const SUPABASE_KEY='sb_publishable_D0LYm97BaNzOBZmooCl3Gg_mMVId9-2';
 const FUNCTIE='afschrift-lezen';
@@ -237,10 +248,10 @@ function analyse(){
 /* ---------- kop ---------- */
 function renderBand(A){
   const b=$('#band');
-  if(!S.user){b.innerHTML='<p class="lead">Rekeningoverzicht</p><div class="big">Inloggen</div><p class="sub">Je vaste lasten en inkomsten per maand, op één plek.</p>';return}
-  if(!S.ready){b.innerHTML='<p class="lead">Rekeningoverzicht</p><div class="big">Laden…</div>';return}
+  if(!S.user){b.innerHTML='<div class="big">Inloggen</div><p class="sub">Je vaste lasten en inkomsten per maand, op één plek.</p>';return}
+  if(!S.ready){b.innerHTML='<div class="big">Laden…</div>';return}
   if(!A.D){
-    b.innerHTML=`<p class="lead">Rekeningoverzicht</p><div class="big">Wat gaat eruit en wat komt erin?</div>
+    b.innerHTML=`<p class="lead">Aan de slag</p><div class="big">Wat gaat eruit en wat komt erin?</div>
     <p class="sub">Lees screenshots van je vaste-lastenrekening in. De app zet alle bij- en afschrijvingen per categorie en per maand op een rij.</p>
     <button class="onband" data-go="inlezen">Screenshots inlezen</button>`;return;
   }
