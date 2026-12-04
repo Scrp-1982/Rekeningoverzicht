@@ -76,6 +76,12 @@ button.icon:hover{background:var(--soft);color:var(--ink)}
 button.danger{background:var(--neg);border-color:var(--neg);color:#fff}
 tr.confirm td{background:light-dark(#fff1ee,#2a1714)}tr.edit td{background:var(--soft)}
 .tx td{height:52px}
+.bg{table-layout:fixed}.bg col.c-n{width:120px}.bg col.c-a{width:96px}
+.bg td{height:50px}.bg .chg{font-weight:600}
+.bg tr.edit td:first-child{width:auto}
+.tot td{border-bottom:0}.tot tr.mb td{font:700 20px/1.3 "Inter Tight",sans-serif;border-top:2px solid var(--ink);padding-top:12px}
+@media(max-width:600px){.bg col.c-n{width:92px}.bg col.c-a{width:78px}.tot tr.mb td{font-size:16px}.bg td{font-size:14px;padding:6px 4px}.bg button.icon{width:36px;min-height:36px}
+ .bg tr.edit,.bg tr.confirm{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;padding:10px 6px}.bg tr.edit td,.bg tr.confirm td{height:auto;text-align:left;border:0}}
 @media(max-width:600px){
  .tx thead{display:none}
  .tx tbody tr{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"cat amt" "sub amt" "date acts";column-gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
@@ -152,6 +158,7 @@ html{scroll-padding-top:72px}
 <nav id="nav" hidden><div class="wrap" id="tabs">
 <a href="#overzicht" data-tab="overzicht">Overzicht</a>
 <a href="#transacties" data-tab="transacties">Transacties</a>
+<a href="#begroting" data-tab="begroting">Begroting</a>
 </div></nav>
 <main class="band"><div class="wrap" id="view"></div></main>
 <footer id="versie"></footer>
@@ -161,7 +168,7 @@ html{scroll-padding-top:72px}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 {
-const VERSIE='2026-12-04.23';
+const VERSIE='2026-12-04.25';
 const SUPABASE_URL='https://ifumjocqapnpykkbvuql.supabase.co';
 const SUPABASE_KEY='sb_publishable_D0LYm97BaNzOBZmooCl3Gg_mMVId9-2';
 const FUNCTIE='afschrift-lezen';
@@ -193,7 +200,7 @@ const NOCAT='Zonder categorie';const ALG='Algemeen';
 const DEF=['50+ Mobiel','ASR','Belastingdienst','Dela','DPG Media','Eigen Rekening','Eneco','Energiewacht','Essent','Hostnet','HVV Tubantia','Interpolis Zorg','KPN','Netflix','NH1816 verz','Postcodeloterij','Rabo kosten','Verzekering','Vitens','Vriendenkring','VW Lease','Ziggo'];
 
 const sb=window.supabase?window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY):null;
-const S={user:null,ready:false,mfaCode:false,mfaSetup:false,bm:null,open:new Set(),editTx:null,delTx:null,factors:[],enroll:null,zeker:null,cats:[],posts:[],tx:[],rules:[],byM:{},year:NOW.getFullYear(),tm:TODAY.slice(0,7),tab:'overzicht',pend:[],shots:[],done:0,busy:false};
+const S={user:null,ready:false,mfaCode:false,mfaSetup:false,bm:null,open:new Set(),editTx:null,delTx:null,beg:[],bgEdit:null,bgDel:null,bgHidden:false,factors:[],enroll:null,zeker:null,cats:[],posts:[],tx:[],rules:[],byM:{},year:NOW.getFullYear(),tm:TODAY.slice(0,7),tab:'overzicht',pend:[],shots:[],done:0,busy:false};
 
 let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),4000)}
 const fout=(wat,e)=>toast(`${wat} lukte niet: ${e?.message||e||'onbekende fout'}`);
@@ -201,6 +208,8 @@ const fout=(wat,e)=>toast(`${wat} lukte niet: ${e?.message||e||'onbekende fout'}
 /* ---------- gegevens ---------- */
 function indexTx(){S.byM={};for(const t of S.tx)(S.byM[t.d.slice(0,7)]??=[]).push(t)}
 const mapPost=r=>({id:r.id,n:r.naam,c:r.categorie_id,role:r.soort,freq:r.frequentie,b:r.vast_bedrag==null?null:Number(r.vast_bedrag)});
+const numOf=v=>v==null?null:Number(v);
+const mapBeg=r=>({...r,bedrag_nu:numOf(r.bedrag_nu),bedrag_volgend:numOf(r.bedrag_volgend)});
 const mapTx=r=>({id:r.id,d:r.datum,o:r.omschrijving||'',a:Number(r.bedrag),p:r.subcategorie_id,ca:r.created_at||''});
 async function alleTx(){
   const uit=[];
@@ -211,13 +220,15 @@ async function alleTx(){
   return uit;
 }
 async function laad(){
-  const[c,p,h,t]=await Promise.all([
+  const[c,p,h,t,g]=await Promise.all([
     sb.from('categorieen').select('id,naam').order('naam'),
     sb.from('subcategorieen').select('id,naam,categorie_id,soort,frequentie,vast_bedrag').order('naam'),
     sb.from('herkenning').select('id,sleutel,subcategorie_id'),
-    alleTx()
+    alleTx(),
+    sb.from('begroting').select('id,blok,subcategorie_id,omschrijving,bedrag_nu,bedrag_volgend,verborgen,volgorde,created_at').order('volgorde').order('created_at')
   ]);
   for(const r of[c,p,h])if(r.error)throw r.error;
+  S.beg=g.error?[]:g.data.map(mapBeg);S.begFout=!!g.error;
   S.cats=c.data;S.posts=p.data.map(mapPost);S.rules=h.data;S.tx=t.map(mapTx);indexTx();
   if(!S.posts.length&&!S.cats.length){
     const{data,error}=await sb.from('categorieen').insert(DEF.map(naam=>({naam}))).select('id,naam');
@@ -438,6 +449,59 @@ function vTransacties(){
   ${S.editTx==='nieuw'?'':'<div class="row" style="margin-top:14px"><button data-act="addTx">Regel toevoegen</button></div>'}</div>`;
 }
 
+/* ---------- begroting ---------- */
+const VJ=NOW.getFullYear()+1;
+const BLOK={vast:'Vaste lasten',eigen:'Sparen en budgetten',inkomsten:'Inkomsten'};
+function begVast(A){
+  return A.rows.filter(r=>r.p.role==='vast'&&Math.abs(r.pm)>.004).map(r=>{
+    const o=S.beg.find(b=>b.subcategorie_id===r.p.id),auto=r2(r.pm);
+    const nu=o&&o.bedrag_nu!=null?o.bedrag_nu:auto,vol=o&&o.bedrag_volgend!=null?o.bedrag_volgend:nu;
+    return{key:'sub:'+r.p.id,sub:r.p,o,auto,nu,vol,freq:r.freq,verborgen:!!o?.verborgen,cat:catOf(r.p),oms:subLabel(r.p)};
+  }).sort((a,b)=>a.cat.localeCompare(b.cat)||a.oms.localeCompare(b.oms));
+}
+const begEigen=blok=>S.beg.filter(b=>b.blok===blok&&!b.subcategorie_id).map(b=>({key:b.id,b,nu:b.bedrag_nu??0,vol:b.bedrag_volgend??b.bedrag_nu??0,oms:b.omschrijving}));
+function bgRow(r,auto){
+  const naam=auto?`${esc(r.cat)}${r.oms?` <span class="m">· ${esc(r.oms)}</span>`:''}${r.freq!=='maand'?` <span class="tag k">${FL[r.freq]}</span>`:''}`:esc(r.oms||'(zonder omschrijving)');
+  if(S.bgEdit===r.key){
+    return`<tr class="edit"><td>${auto?naam:`<input id="g-oms" value="${esc(r.oms)}" placeholder="Omschrijving" aria-label="Omschrijving">`}</td>
+    <td><input id="g-nu" inputmode="decimal" style="text-align:right" value="${auto?(r.o?.bedrag_nu!=null?esc(amtIn(r.o.bedrag_nu)):''):esc(amtIn(r.b.bedrag_nu??NaN))}" placeholder="${auto?esc(amtIn(r.auto))+' (auto)':'-45,00'}" aria-label="Bedrag nu"></td>
+    <td><input id="g-vol" inputmode="decimal" style="text-align:right" value="${(auto?r.o?.bedrag_volgend:r.b.bedrag_volgend)!=null?esc(amtIn(auto?r.o.bedrag_volgend:r.b.bedrag_volgend)):''}" placeholder="gelijk aan nu" aria-label="Bedrag ${VJ}"></td>
+    <td class="acts"><button class="pri" data-bgsave="${esc(r.key)}">Opslaan</button><button class="ghost" data-act="bgCancel">Annuleren</button></td></tr>`;
+  }
+  if(S.bgDel===r.key)return`<tr class="confirm"><td colspan="3"><strong>${auto?'Regel verbergen uit de begroting?':'Regel verwijderen?'}</strong> ${naam}</td><td class="acts"><button class="danger" data-bgdel="${esc(r.key)}">${auto?'Verbergen':'Verwijderen'}</button><button class="ghost" data-act="bgCancel">Annuleren</button></td></tr>`;
+  const anders=Math.abs(r.vol-r.nu)>.004,kl=v=>v<-.004?' n':v>.004?' p':'';
+  return`<tr${r.verborgen?' class="m"':''}><td>${naam}${auto&&r.o?.bedrag_nu!=null?' <span class="tag">aangepast</span>':''}</td><td class="num${kl(r.nu)}">${esc(eur(r.nu))}</td><td class="num${kl(r.vol)}${anders?' chg':''}">${esc(eur(r.vol))}</td>
+  <td class="acts">${r.verborgen?`<button class="ghost" data-bgshow="${esc(r.sub.id)}">Terugzetten</button>`:`<button class="icon" data-bgedit="${esc(r.key)}" aria-label="Bewerken" title="Bewerken">${ICO.pen}</button><button class="icon" data-bgask="${esc(r.key)}" aria-label="${auto?'Verbergen':'Verwijderen'}" title="${auto?'Verbergen':'Verwijderen'}">${ICO.del}</button>`}</td></tr>`;
+}
+function bgBlok(blok,rows,auto,hint){
+  const zicht=rows.filter(r=>!r.verborgen),verb=rows.filter(r=>r.verborgen);
+  const nieuw=S.bgEdit==='nieuw:'+blok?`<tr class="edit"><td><input id="g-oms" placeholder="Omschrijving" aria-label="Omschrijving"></td><td><input id="g-nu" inputmode="decimal" style="text-align:right" placeholder="-45,00" aria-label="Bedrag nu"></td><td><input id="g-vol" inputmode="decimal" style="text-align:right" placeholder="gelijk aan nu" aria-label="Bedrag ${VJ}"></td><td class="acts"><button class="pri" data-bgsave="nieuw:${blok}">Toevoegen</button><button class="ghost" data-act="bgCancel">Annuleren</button></td></tr>`:'';
+  const tn=r2(sum(zicht.map(r=>r.nu))),tv=r2(sum(zicht.map(r=>r.vol)));
+  return`<div class="sec"><h2>${BLOK[blok]}</h2><p class="hint">${hint}</p>
+  <table class="bg"><colgroup><col><col class="c-n"><col class="c-n"><col class="c-a"></colgroup><thead><tr><th>Omschrijving</th><th class="num">Nu</th><th class="num">${VJ}</th><th></th></tr></thead><tbody>
+  ${zicht.map(r=>bgRow(r,auto&&r.sub)).join('')}${nieuw}
+  ${S.bgHidden?verb.map(r=>bgRow(r,true)).join(''):''}
+  </tbody><tfoot><tr><td>Subtotaal</td><td class="num ${tn<0?'n':'p'}">${esc(eur(tn))}</td><td class="num ${tv<0?'n':'p'}">${esc(eur(tv))}</td><td></td></tr></tfoot></table>
+  <div class="row" style="margin-top:10px">${S.bgEdit==='nieuw:'+blok?'':`<button data-bgadd="${blok}">Regel toevoegen</button>`}${verb.length?`<button class="ghost" data-act="bgToggleHidden">${S.bgHidden?'Verborgen regels verbergen':`${verb.length} verborgen ${verb.length===1?'regel':'regels'} tonen`}</button>`:''}</div></div>`;
+}
+function vBegroting(A){
+  if(S.begFout)return`<div class="empty"><h2>Begroting nog niet beschikbaar</h2><p>Voer eerst <code>06_begroting.sql</code> uit in de SQL Editor van Supabase en herlaad de app.</p></div>`;
+  const b1=[...begVast(A),...begEigen('vast')],b2=begEigen('eigen'),b3=begEigen('inkomsten');
+  const t=rs=>({nu:r2(sum(rs.filter(r=>!r.verborgen).map(r=>r.nu))),vol:r2(sum(rs.filter(r=>!r.verborgen).map(r=>r.vol)))});
+  const T1=t(b1),T2=t(b2),T3=t(b3),TT={nu:r2(T1.nu+T2.nu),vol:r2(T1.vol+T2.vol)},MB={nu:r2(T3.nu+TT.nu),vol:r2(T3.vol+TT.vol)};
+  const cls=v=>v<0?'n':'p';
+  return`<div class="sec"><h2>Begroting</h2><p class="hint">Bedragen per maand. Een min (rood) is geld dat eruit gaat, een plus (groen) is geld dat binnenkomt of dat je terugkrijgt. Vaste lasten die per kwartaal of per jaar worden betaald, zijn omgerekend naar een bedrag per maand; dat stel je in bij Categorieën.</p></div>
+  ${bgBlok('vast',b1,true,'Komt automatisch uit je ingelezen afschrijvingen. Met het potlood pas je een bedrag aan, of voeg je zelf een vaste last toe die niet van deze rekening gaat.')}
+  ${bgBlok('eigen',b2,false,'Sparen, budgetten en verrekeningen, zoals Boodschappen of Sparen zomervakantie.')}
+  <div class="sec"><table class="bg tot"><colgroup><col><col class="c-n"><col class="c-n"><col class="c-a"></colgroup><tbody>
+  <tr><td><strong>Totaal blok 1 en 2</strong></td><td class="num ${cls(TT.nu)}"><strong>${esc(eur(TT.nu))}</strong></td><td class="num ${cls(TT.vol)}"><strong>${esc(eur(TT.vol))}</strong></td><td></td></tr>
+  </tbody></table></div>
+  ${bgBlok('inkomsten',b3,false,'Je salaris en andere inkomsten per maand.')}
+  <div class="sec"><table class="bg tot"><colgroup><col><col class="c-n"><col class="c-n"><col class="c-a"></colgroup><tbody>
+  <tr class="mb"><td>Maandbudget</td><td class="num ${cls(MB.nu)}">${esc(eur(MB.nu))}</td><td class="num ${cls(MB.vol)}">${esc(eur(MB.vol))}</td><td></td></tr>
+  </tbody></table><p class="hint" style="margin-top:6px">Inkomsten plus het totaal van blok 1 en 2.</p></div>`;
+}
+
 /* ---------- categorieën ---------- */
 function vCategorieen(A){
   const rows=A.rows.slice().sort((a,b)=>catOf(a.p).localeCompare(catOf(b.p))||subLabel(a.p).localeCompare(subLabel(b.p)));
@@ -510,10 +574,10 @@ function render(){
   for(const a of document.querySelectorAll('a[data-tab]'))a.dataset.tab===S.tab?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current');
   const v=$('#view');
   if(!S.ready){v.innerHTML='<p class="hint">Gegevens laden…</p>';return}
-  v.innerHTML=S.tab==='account'?vAccount():S.tab==='inlezen'?vInlezen():S.tab==='transacties'?vTransacties():S.tab==='categorieen'?vCategorieen(A):vOverzicht(A);
+  v.innerHTML=S.tab==='begroting'?vBegroting(A):S.tab==='account'?vAccount():S.tab==='inlezen'?vInlezen():S.tab==='transacties'?vTransacties():S.tab==='categorieen'?vCategorieen(A):vOverzicht(A);
   if(fid){const el=document.getElementById(fid);if(el)try{el.focus({preventScroll:true})}catch(e){}}
 }
-const TABS=['overzicht','inlezen','transacties','categorieen','account'];
+const TABS=['overzicht','inlezen','transacties','begroting','categorieen','account'];
 function go(t){S.tab=t;try{if(location.hash!=='#'+t)history.replaceState(null,'','#'+t)}catch(e){}render();window.scrollTo({top:0})}
 
 /* ---------- screenshots ---------- */
@@ -634,6 +698,46 @@ document.addEventListener('click',async e=>{
     else if(act==='addPend'){S.pend.push({id:crypto.randomUUID(),on:true,d:TODAY,o:'',cn:'',sn:'',a:NaN});render()}
     else if(act==='addTx'){S.editTx='nieuw';S.delTx=null;render();setTimeout(()=>$('#e-cn')?.focus(),30)}
     else if(act==='txCancel'){S.editTx=null;S.delTx=null;render()}
+    else if(act==='bgCancel'){S.bgEdit=null;S.bgDel=null;render()}
+    else if(act==='bgToggleHidden'){S.bgHidden=!S.bgHidden;render()}
+    return}
+  const bge=e.target.closest('[data-bgedit]');if(bge){S.bgEdit=bge.dataset.bgedit;S.bgDel=null;render();setTimeout(()=>($('#g-oms')||$('#g-nu'))?.focus(),30);return}
+  const bga=e.target.closest('[data-bgask]');if(bga){S.bgDel=bga.dataset.bgask;S.bgEdit=null;render();return}
+  const bgn=e.target.closest('[data-bgadd]');if(bgn){S.bgEdit='nieuw:'+bgn.dataset.bgadd;S.bgDel=null;render();setTimeout(()=>$('#g-oms')?.focus(),30);return}
+  const bgs=e.target.closest('[data-bgshow]');if(bgs){const o=S.beg.find(b=>b.subcategorie_id===bgs.dataset.bgshow);if(o){const{error}=await sb.from('begroting').update({verborgen:false}).eq('id',o.id);if(error)return fout('Opslaan',error);o.verborgen=false;render();toast('Regel teruggezet.')}return}
+  const bgd=e.target.closest('[data-bgdel]');if(bgd){
+    const key=bgd.dataset.bgdel;
+    try{
+      if(key.startsWith('sub:')){const sid=key.slice(4),o=S.beg.find(b=>b.subcategorie_id===sid);
+        if(o){const{error}=await sb.from('begroting').update({verborgen:true}).eq('id',o.id);if(error)throw error;o.verborgen=true}
+        else{const{data,error}=await sb.from('begroting').insert({blok:'vast',subcategorie_id:sid,verborgen:true}).select().single();if(error)throw error;S.beg.push(mapBeg(data))}
+        toast('Regel verborgen.');
+      }else{const{error}=await sb.from('begroting').delete().eq('id',key);if(error)throw error;S.beg=S.beg.filter(b=>b.id!==key);toast('Regel verwijderd.')}
+      S.bgDel=null;render();
+    }catch(err){fout('Opslaan',err)}
+    return}
+  const bgv=e.target.closest('[data-bgsave]');if(bgv){
+    const key=bgv.dataset.bgsave,oms=$('#g-oms')?.value.trim(),nuS=$('#g-nu').value.trim(),volS=$('#g-vol').value.trim();
+    const nu=nuS?parseAmt(nuS):null,vol=volS?parseAmt(volS):null;
+    if((nuS&&!isFinite(nu))||(volS&&!isFinite(vol))){toast('Vul een geldig bedrag in, bijvoorbeeld -45,00 voor een uitgave of 20,00 voor iets wat binnenkomt.');return}
+    bgv.disabled=true;
+    try{
+      if(key.startsWith('nieuw:')){
+        if(!oms){toast('Vul een omschrijving in.');bgv.disabled=false;return}
+        const{data,error}=await sb.from('begroting').insert({blok:key.slice(6),omschrijving:oms,bedrag_nu:nu??0,bedrag_volgend:vol,volgorde:S.beg.length}).select().single();if(error)throw error;S.beg.push(mapBeg(data));toast('Regel toegevoegd.');
+      }else if(key.startsWith('sub:')){
+        const sid=key.slice(4),o=S.beg.find(b=>b.subcategorie_id===sid);
+        if(o){const{error}=await sb.from('begroting').update({bedrag_nu:nu,bedrag_volgend:vol}).eq('id',o.id);if(error)throw error;o.bedrag_nu=nu;o.bedrag_volgend=vol}
+        else{const{data,error}=await sb.from('begroting').insert({blok:'vast',subcategorie_id:sid,bedrag_nu:nu,bedrag_volgend:vol}).select().single();if(error)throw error;S.beg.push(mapBeg(data))}
+        toast('Opgeslagen.');
+      }else{
+        const b=S.beg.find(x=>x.id===key);if(!b)return;
+        if(!oms){toast('Vul een omschrijving in.');bgv.disabled=false;return}
+        const{error}=await sb.from('begroting').update({omschrijving:oms,bedrag_nu:nu??0,bedrag_volgend:vol}).eq('id',key);if(error)throw error;
+        b.omschrijving=oms;b.bedrag_nu=nu??0;b.bedrag_volgend=vol;toast('Opgeslagen.');
+      }
+      S.bgEdit=null;render();
+    }catch(err){fout('Opslaan',err);bgv.disabled=false}
     return}
   const te=e.target.closest('[data-txedit]');if(te){S.editTx=te.dataset.txedit;S.delTx=null;render();setTimeout(()=>$('#e-cn')?.focus(),30);return}
   const ta=e.target.closest('[data-txask]');if(ta){S.delTx=ta.dataset.txask;S.editTx=null;render();return}
@@ -768,7 +872,7 @@ document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.tar
 if(e.key==='Escape'&&!$('#menu').hidden){$('#menu').hidden=true;$('#menuBtn').setAttribute('aria-expanded','false');$('#menuBtn').focus()}});
 let laatsteLaad=Date.now();
 document.addEventListener('visibilitychange',()=>{
-  if(document.visibilityState!=='visible'||!S.ready||S.busy||S.pend.length||S.editTx||S.mfaCode||S.mfaSetup)return;
+  if(document.visibilityState!=='visible'||!S.ready||S.busy||S.pend.length||S.editTx||S.bgEdit||S.mfaCode||S.mfaSetup)return;
   if(Date.now()-laatsteLaad<60000)return;
   laatsteLaad=Date.now();laad().then(render).catch(()=>{});
 });
