@@ -70,6 +70,28 @@ tfoot td{font-weight:600;border-bottom:0}tfoot tr:first-child td{border-top:2px 
 .tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:99px;background:var(--soft);color:var(--mut);white-space:nowrap}
 .tag.k{background:light-dark(#fff1d6,#3a2c10);color:light-dark(#8a5a00,#f3c97a)}
 .tag.d{background:light-dark(#ffe4de,#3d1d17);color:var(--neg)}
+.acts{white-space:nowrap;text-align:right}.acts button{margin-left:4px}.nowrap{white-space:nowrap}
+button.icon{min-height:40px;width:40px;padding:0;border-color:transparent;background:transparent;color:var(--mut);display:inline-grid;place-items:center}
+button.icon:hover{background:var(--soft);color:var(--ink)}
+button.danger{background:var(--neg);border-color:var(--neg);color:#fff}
+tr.confirm td{background:light-dark(#fff1ee,#2a1714)}tr.edit td{background:var(--soft)}
+.tx td{height:52px}
+@media(max-width:600px){
+ .tx thead{display:none}
+ .tx tbody tr{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"cat amt" "sub amt" "date acts";column-gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+ .tx tbody td{height:auto;border:0;padding:1px 0}
+ .tx tbody tr:not(.edit):not(.confirm) td:nth-child(1){grid-area:date;font-size:13px;color:var(--mut);align-self:center}
+ .tx tbody tr:not(.edit):not(.confirm) td:nth-child(2){grid-area:cat;font-weight:600}
+ .tx tbody tr:not(.edit):not(.confirm) td:nth-child(3){grid-area:sub;font-size:14px}
+ .tx tbody tr:not(.edit):not(.confirm) td:nth-child(4){grid-area:amt;align-self:center;font-weight:600}
+ .tx tbody tr:not(.edit):not(.confirm) td:nth-child(5){grid-area:acts}
+ .tx tbody td:empty{display:block}
+ .tx tr.edit,.tx tr.confirm{display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:none;gap:8px;padding:12px 8px}
+ .tx tr.edit td,.tx tr.confirm td{padding:0;text-align:left}
+ .tx tr.confirm td.num{text-align:left}
+ .tx tfoot tr{display:grid;grid-template-columns:minmax(0,1fr) auto;padding-top:8px}
+ .tx tfoot td{border:0;padding:4px 0}.tx tfoot td:last-child{display:none}
+}
 .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px}
 .scroll{overflow-x:auto}
 .year td,.year th{font-size:13px;padding:7px 8px}
@@ -139,7 +161,7 @@ html{scroll-padding-top:72px}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 {
-const VERSIE='2026-12-04.19';
+const VERSIE='2026-12-04.20';
 const SUPABASE_URL='https://ifumjocqapnpykkbvuql.supabase.co';
 const SUPABASE_KEY='sb_publishable_D0LYm97BaNzOBZmooCl3Gg_mMVId9-2';
 const FUNCTIE='afschrift-lezen';
@@ -171,7 +193,7 @@ const NOCAT='Zonder categorie';const ALG='Algemeen';
 const DEF=['50+ Mobiel','ASR','Belastingdienst','Dela','DPG Media','Eigen Rekening','Eneco','Energiewacht','Essent','Hostnet','HVV Tubantia','Interpolis Zorg','KPN','Netflix','NH1816 verz','Postcodeloterij','Rabo kosten','Verzekering','Vitens','Vriendenkring','VW Lease','Ziggo'];
 
 const sb=window.supabase?window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY):null;
-const S={user:null,ready:false,mfaCode:false,mfaSetup:false,bm:null,open:new Set(),factors:[],enroll:null,zeker:null,cats:[],posts:[],tx:[],rules:[],byM:{},year:NOW.getFullYear(),tm:TODAY.slice(0,7),tab:'overzicht',pend:[],shots:[],done:0,busy:false};
+const S={user:null,ready:false,mfaCode:false,mfaSetup:false,bm:null,open:new Set(),editTx:null,delTx:null,factors:[],enroll:null,zeker:null,cats:[],posts:[],tx:[],rules:[],byM:{},year:NOW.getFullYear(),tm:TODAY.slice(0,7),tab:'overzicht',pend:[],shots:[],done:0,busy:false};
 
 let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),4000)}
 const fout=(wat,e)=>toast(`${wat} lukte niet: ${e?.message||e||'onbekende fout'}`);
@@ -367,18 +389,38 @@ function vInlezen(){
 }
 
 /* ---------- transacties ---------- */
+const ICO={
+  pen:'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>',
+  del:'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="M6 7l1 13h10l1-13"/><path d="M9 7V4h6v3"/></svg>'};
+const dNL=d=>String(d).split('-').reverse().join('-');
+function txEdit(t,nieuw){
+  const p=t.p?postById(t.p):null,cn=p&&catOf(p)!==NOCAT?catOf(p):'',sn=subLabel(p);
+  return`<tr class="edit" data-row="${t.id}"><td><input type="date" id="e-d" value="${esc(t.d)}" aria-label="Datum"></td>
+  <td><input id="e-cn" list="catlist" value="${esc(cn)}" placeholder="Bijvoorbeeld Belastingdienst" aria-label="Categorie"></td>
+  <td><input id="e-sn" list="${subList(cn)}" value="${esc(sn)}" placeholder="Optioneel" aria-label="Subcategorie"></td>
+  <td><input id="e-a" inputmode="decimal" style="text-align:right" value="${esc(amtIn(t.a))}" placeholder="-12,50" aria-label="Bedrag"></td>
+  <td class="acts"><button class="pri" data-txsave="${t.id}">${nieuw?'Toevoegen':'Opslaan'}</button><button class="ghost" data-act="txCancel">Annuleren</button></td></tr>`;
+}
+function txRow(t){
+  const p=postById(t.p);
+  if(S.delTx===t.id)return`<tr class="confirm"><td colspan="3"><strong>Regel verwijderen?</strong> ${esc(dNL(t.d))} · ${esc(catOf(p))}${subLabel(p)?' · '+esc(subLabel(p)):''}</td><td class="num">${esc(eur(t.a))}</td><td class="acts"><button class="danger" data-txdel="${t.id}">Verwijderen</button><button class="ghost" data-act="txCancel">Annuleren</button></td></tr>`;
+  return`<tr><td class="nowrap">${esc(dNL(t.d))}</td><td>${esc(catOf(p))}</td><td class="m">${esc(subLabel(p))}</td><td class="num ${t.a<0?'n':'p'}">${esc(eur(t.a))}</td>
+  <td class="acts"><button class="icon" data-txedit="${t.id}" aria-label="Bewerken" title="Bewerken">${ICO.pen}</button><button class="icon" data-txask="${t.id}" aria-label="Verwijderen" title="Verwijderen">${ICO.del}</button></td></tr>`;
+}
 function vTransacties(){
   const ms=[...new Set([TODAY.slice(0,7),S.tm,...dataMonths()])].sort().reverse();
   const items=(S.byM[S.tm]||[]).slice().sort((a,b)=>a.d.localeCompare(b.d));
   const tel=items.filter(t=>postById(t.p)?.role!=='negeer');
   const ins=sum(tel.filter(t=>t.a>0).map(t=>t.a)),outs=sum(tel.filter(t=>t.a<0).map(t=>t.a));
+  const[y,m]=S.tm.split('-');
+  const nieuw=S.editTx==='nieuw'?txEdit({id:'nieuw',d:S.tm===TODAY.slice(0,7)?TODAY:`${y}-${m}-01`,a:NaN,p:null},true):'';
   return`<div class="sec"><div class="row" style="justify-content:space-between"><h2>Transacties</h2><select id="monthSel" style="width:auto">${ms.map(k=>{const[y,m]=k.split('-');return`<option value="${k}" ${k===S.tm?'selected':''}>${MF[+m-1]} ${y}</option>`}).join('')}</select></div>
-  <p class="hint">Pas een regel aan of verwijder hem. Wijzigingen worden direct opgeslagen.</p>
+  <p class="hint">Tik op het potlood om een regel te bewerken, of op de prullenbak om hem te verwijderen.</p>
   ${lists()}
-  ${items.length?`<table class="stack"><thead><tr><th>Datum</th><th>Categorie</th><th>Subcategorie</th><th class="num">Bedrag</th><th></th></tr></thead><tbody>
-  ${items.map(t=>`<tr><td><input type="date" id="t${t.id}d" data-ti="${t.id}" data-f="d" value="${esc(t.d)}"></td><td><input id="t${t.id}cn" data-ti="${t.id}" data-f="cn" list="catlist" value="${esc(catOf(postById(t.p))===NOCAT?'':catOf(postById(t.p)))}" placeholder="${NOCAT}"></td><td><input id="t${t.id}sn" data-ti="${t.id}" data-f="sn" list="${subList(catOf(postById(t.p)))}" value="${esc(subLabel(postById(t.p)))}" placeholder="Optioneel"></td><td><input id="t${t.id}a" data-ti="${t.id}" data-f="a" inputmode="decimal" style="text-align:right" value="${esc(amtIn(t.a))}"></td><td><button class="ghost" data-del="${t.id}" aria-label="Verwijder regel">Verwijder</button></td></tr>`).join('')}
+  ${items.length||nieuw?`<table class="tx"><thead><tr><th>Datum</th><th>Categorie</th><th>Subcategorie</th><th class="num">Bedrag</th><th></th></tr></thead><tbody>
+  ${nieuw}${items.map(t=>S.editTx===t.id?txEdit(t,false):txRow(t)).join('')}
   </tbody><tfoot><tr><td colspan="3">In ${esc(eur(ins))} · uit ${esc(eur(-outs))}</td><td class="num ${ins+outs<0?'n':'p'}">${esc(eur(r2(ins+outs)))}</td><td></td></tr></tfoot></table>`:'<p class="hint">Geen transacties in deze maand.</p>'}
-  <div class="row" style="margin-top:14px"><button data-act="addTx">Regel toevoegen</button></div></div>`;
+  ${S.editTx==='nieuw'?'':'<div class="row" style="margin-top:14px"><button data-act="addTx">Regel toevoegen</button></div>'}</div>`;
 }
 
 /* ---------- categorieën ---------- */
@@ -575,16 +617,37 @@ document.addEventListener('click',async e=>{
     else if(act==='commit')commit();
     else if(act==='clearPend'){S.pend=[];render()}
     else if(act==='addPend'){S.pend.push({id:crypto.randomUUID(),on:true,d:TODAY,o:'',cn:'',sn:'',a:NaN});render()}
-    else if(act==='addTx'){
-      try{const[y,m]=S.tm.split('-');const d=S.tm===TODAY.slice(0,7)?TODAY:`${y}-${m}-01`;const p=await ensureSub('Onbekend','');
-        const{data,error}=await sb.from('transacties').insert({datum:d,omschrijving:'',bedrag:-0.01,subcategorie_id:p.id}).select().single();
-        if(error)throw error;S.tx.push(mapTx(data));indexTx();render();toast('Regel toegevoegd. Vul het bedrag in.')}catch(err){fout('Toevoegen',err)}
-    }
+    else if(act==='addTx'){S.editTx='nieuw';S.delTx=null;render();setTimeout(()=>$('#e-cn')?.focus(),30)}
+    else if(act==='txCancel'){S.editTx=null;S.delTx=null;render()}
     return}
-  const d=e.target.closest('[data-del]');if(d){
-    const{error}=await sb.from('transacties').delete().eq('id',d.dataset.del);
+  const te=e.target.closest('[data-txedit]');if(te){S.editTx=te.dataset.txedit;S.delTx=null;render();setTimeout(()=>$('#e-cn')?.focus(),30);return}
+  const ta=e.target.closest('[data-txask]');if(ta){S.delTx=ta.dataset.txask;S.editTx=null;render();return}
+  const td=e.target.closest('[data-txdel]');if(td){
+    const{error}=await sb.from('transacties').delete().eq('id',td.dataset.txdel);
     if(error)return fout('Verwijderen',error);
-    S.tx=S.tx.filter(t=>t.id!==d.dataset.del);indexTx();render();toast('Regel verwijderd.');return}
+    S.tx=S.tx.filter(t=>t.id!==td.dataset.txdel);S.delTx=null;indexTx();render();toast('Regel verwijderd.');return}
+  const ts=e.target.closest('[data-txsave]');if(ts){
+    const id=ts.dataset.txsave,d=$('#e-d').value,cn=$('#e-cn').value.trim(),sn=$('#e-sn').value.trim(),a=parseAmt($('#e-a').value);
+    if(!okDate(d)){toast('Vul een geldige datum in.');return}
+    if(!cn){toast('Vul een categorie in.');return}
+    if(!isFinite(a)||!a){toast('Vul een geldig bedrag in, bijvoorbeeld -12,50.');return}
+    ts.disabled=true;
+    try{
+      const p=await ensureSub(cn,sn);
+      if(id==='nieuw'){
+        const{data,error}=await sb.from('transacties').insert({datum:d,omschrijving:'',bedrag:a,subcategorie_id:p.id}).select('id,datum,omschrijving,bedrag,subcategorie_id,created_at').single();
+        if(error)throw error;S.tx.push(mapTx(data));toast('Regel toegevoegd.');
+      }else{
+        const t=S.tx.find(x=>x.id===id);if(!t)return;
+        const veranderd=t.p!==p.id;
+        const{error}=await sb.from('transacties').update({datum:d,bedrag:a,subcategorie_id:p.id}).eq('id',id);if(error)throw error;
+        t.d=d;t.a=a;t.p=p.id;
+        if(veranderd)await onthoud([[norm(t.o),p.id]]).catch(()=>{});
+        toast('Opgeslagen.');
+      }
+      S.editTx=null;indexTx();
+    }catch(err){fout('Opslaan',err);ts.disabled=false;return}
+    render();return}
   const dp=e.target.closest('[data-delpost]');if(dp){
     const{error}=await sb.from('subcategorieen').delete().eq('id',dp.dataset.delpost);
     if(error)return fout('Verwijderen',error);
@@ -602,7 +665,8 @@ document.addEventListener('change',async e=>{
   const el=e.target;
   if(el.id==='file'){addShots(el.files);el.value='';return}
   if(el.id==='yearSel'){S.year=+el.value;render();return}
-  if(el.id==='monthSel'){S.tm=el.value;render();return}
+  if(el.id==='monthSel'){S.tm=el.value;S.editTx=null;S.delTx=null;render();return}
+  if(el.id==='e-cn'){const s=$('#e-sn');if(s){s.setAttribute('list',subList(el.value));const c=catByName(el.value);const subs=c?subsOf(c.id).filter(p=>lc(p.n)!==lc(ALG)):[];if(!s.value&&subs.length===1&&!subIn(c.id,ALG))s.value=subs[0].n}}
   const f=el.dataset.f;if(!f)return;
   if(el.dataset.pi!==undefined){
     const r=S.pend[+el.dataset.pi];if(!r)return;
@@ -612,23 +676,6 @@ document.addEventListener('change',async e=>{
     else if(f==='sn')r.sn=el.value.trim();
     else r[f]=el.value;
     if(f!=='on')markDups();render();return;
-  }
-  if(el.dataset.ti!==undefined){
-    const t=S.tx.find(x=>x.id===el.dataset.ti);if(!t)return;
-    try{
-      if(f==='a'){const v=parseAmt(el.value);if(!isFinite(v)||!v){toast('Dat is geen geldig bedrag.');render();return}
-        const{error}=await sb.from('transacties').update({bedrag:v}).eq('id',t.id);if(error)throw error;t.a=v}
-      else if(f==='cn'||f==='sn'){
-        const p0=postById(t.p);let cn=f==='cn'?el.value:catOf(p0);let sn=f==='sn'?el.value:subLabel(p0);
-        if(f==='cn'&&lc(cn)!==lc(catOf(p0))){const c=catByName(cn);const subs=c?subsOf(c.id):[];sn=subs.length===1?subLabel(subs[0]):''}
-        if(cn===NOCAT)cn='';
-        const p=await ensureSub(cn,sn);const{error}=await sb.from('transacties').update({subcategorie_id:p.id}).eq('id',t.id);if(error)throw error;t.p=p.id;await onthoud([[norm(t.o),p.id]]);
-      }
-      else if(f==='d'){if(!okDate(el.value)){render();return}const{error}=await sb.from('transacties').update({datum:el.value}).eq('id',t.id);if(error)throw error;t.d=el.value;indexTx()}
-      else{const{error}=await sb.from('transacties').update({omschrijving:el.value}).eq('id',t.id);if(error)throw error;t.o=el.value}
-      toast('Opgeslagen.');
-    }catch(err){fout('Opslaan',err)}
-    render();return;
   }
   if(el.dataset.ki!==undefined){
     const c=catById(el.dataset.ki);if(!c)return;const n=el.value.trim();
