@@ -36,7 +36,11 @@ h2{font-size:22px;margin:0 0 4px;line-height:1.2}
 .big{font-size:clamp(44px,8vw,76px);line-height:1.02;margin:4px 0 6px;font-variant-numeric:tabular-nums}
 .top .sub{margin:0;color:rgba(255,255,255,.78);font-size:15px;max-width:70ch}
 .chart{position:relative;height:150px;display:flex;align-items:flex-end;gap:clamp(4px,1vw,12px);margin-top:28px;border-bottom:1px solid rgba(255,255,255,.35)}
-.col{flex:1;height:100%;display:flex;align-items:flex-end;gap:2px}
+.col{all:unset;cursor:pointer;flex:1;height:100%;display:flex;align-items:flex-end;gap:2px;border-radius:4px 4px 0 0;padding:0 2px}
+.col.sel{background:rgba(255,255,255,.12)}.col:focus-visible{outline:2px solid var(--lime)}
+.mlab span.sel{color:#fff;font-weight:600}
+.mnav{min-height:40px;width:40px;padding:0;background:transparent;color:#fff;border-color:rgba(255,255,255,.4);font-size:20px}
+.mnav:hover{background:rgba(255,255,255,.1)}.mnav:disabled{opacity:.3;cursor:default}
 .col i{flex:1;display:block;border-radius:3px 3px 0 0;min-height:2px}
 .b-in{background:rgba(255,255,255,.3)}.b-out{background:var(--lime)}
 .mlab{display:flex;gap:clamp(4px,1vw,12px);font-size:13px;color:rgba(255,255,255,.75);margin-top:6px}
@@ -61,7 +65,7 @@ td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
 .num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 tfoot td{font-weight:600;border-bottom:0}tfoot tr:first-child td{border-top:2px solid var(--ink)}
 .n{color:var(--neg)}.p{color:var(--pos)}.m{color:var(--mut)}
-.grp td{background:var(--soft);font-weight:600}.ind{padding-left:22px}
+.grp td{background:var(--soft);font-weight:600}.grp[data-grp]{cursor:pointer}.chev{display:inline-block;width:1.1em;color:var(--mut)}.ind{padding-left:22px}
 .tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:99px;background:var(--soft);color:var(--mut);white-space:nowrap}
 .tag.k{background:light-dark(#fff1d6,#3a2c10);color:light-dark(#8a5a00,#f3c97a)}
 .tag.d{background:light-dark(#ffe4de,#3d1d17);color:var(--neg)}
@@ -133,7 +137,7 @@ html{scroll-padding-top:72px}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 {
-const VERSIE='2026-12-04.13';
+const VERSIE='2026-12-04.14';
 const SUPABASE_URL='https://ifumjocqapnpykkbvuql.supabase.co';
 const SUPABASE_KEY='sb_publishable_D0LYm97BaNzOBZmooCl3Gg_mMVId9-2';
 const FUNCTIE='afschrift-lezen';
@@ -165,7 +169,7 @@ const NOCAT='Zonder subcategorie';
 const DEF=['50+ Mobiel','ASR','Belastingdienst','Dela','DPG Media','Eigen Rekening','Eneco','Energiewacht','Essent','Hostnet','HVV Tubantia','Interpolis Zorg','KPN','Netflix','NH1816 verz','Postcodeloterij','Rabo kosten','Verzekering','Vitens','Vriendenkring','VW Lease','Ziggo'];
 
 const sb=window.supabase?window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY):null;
-const S={user:null,ready:false,mfaCode:false,mfaSetup:false,factors:[],enroll:null,zeker:null,cats:[],posts:[],tx:[],rules:[],byM:{},year:NOW.getFullYear(),tm:TODAY.slice(0,7),tab:'overzicht',pend:[],shots:[],done:0,busy:false};
+const S={user:null,ready:false,mfaCode:false,mfaSetup:false,bm:null,open:new Set(),factors:[],enroll:null,zeker:null,cats:[],posts:[],tx:[],rules:[],byM:{},year:NOW.getFullYear(),tm:TODAY.slice(0,7),tab:'overzicht',pend:[],shots:[],done:0,busy:false};
 
 let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),4000)}
 const fout=(wat,e)=>toast(`${wat} lukte niet: ${e?.message||e||'onbekende fout'}`);
@@ -239,6 +243,7 @@ async function onthoud(pairs){
 }
 
 /* ---------- berekening ---------- */
+function monthTot(k){const t=(S.byM[k]||[]).filter(t=>postById(t.p)?.role!=='negeer');return{k,in:r2(sum(t.filter(x=>x.a>0).map(x=>x.a))),out:r2(-sum(t.filter(x=>x.a<0).map(x=>x.a))),has:t.length>0,n:t.length}}
 const dataMonths=()=>Object.keys(S.byM).filter(k=>S.byM[k].length).sort();
 function groups(rows){const m=new Map();for(const r of rows){const c=catOf(r.p);if(!m.has(c))m.set(c,[]);m.get(c).push(r)}return[...m.entries()]}
 function analyse(){
@@ -272,23 +277,28 @@ function renderBand(A){
   if(S.mfaSetup){b.innerHTML='<div class="big">Tweestapsverificatie instellen</div><p class="sub">Voordat je je gegevens kunt zien, koppel je eenmalig een authenticator-app.</p>';return}
   if(!S.ready){b.innerHTML='<div class="big">Laden…</div>';return}
   if(!A.D||S.tab!=='overzicht'){b.innerHTML='';return}
-  const Y=A.yHas,n=Y.length||1,TI=sum(Y.map(x=>x.in)),TO=sum(Y.map(x=>x.out));
-  const max=Math.max(1,...A.yearMonths.map(x=>Math.max(x.in,x.out)))*1.08;
-  const years=[...new Set([NOW.getFullYear(),...dataMonths().map(k=>+k.slice(0,4))])].sort((a,b)=>b-a);
-  b.innerHTML=`<div class="row" style="justify-content:space-between"><p class="lead">Vaste lasten ${S.year} · gemiddeld per maand eruit</p>
-  ${years.length>1?`<select id="yearSel" style="width:auto;background:transparent;color:#fff;border-color:rgba(255,255,255,.4)">${years.map(v=>`<option ${v===S.year?'selected':''}>${v}</option>`).join('')}</select>`:''}</div>
-  <div class="big">${esc(eur0(TO/n))}</div>
-  <p class="sub">Er komt gemiddeld ${esc(eur0(TI/n))} per maand binnen. Gemiddelde over ${Y.length} ${Y.length===1?'maand':'maanden'} met gegevens in ${S.year}.</p>
-  <div class="chart" role="img" aria-label="Per maand: inkomsten tegenover uitgaven">
-    ${A.yearMonths.map(x=>`<div class="col" title="${esc(kLabel(x.k))}: in ${esc(eur(x.in))}, uit ${esc(eur(x.out))}"><i class="b-in" style="height:${x.in/max*100}%"></i><i class="b-out" style="height:${x.out/max*100}%"></i></div>`).join('')}
+  const dm=dataMonths();
+  const k=S.bm&&S.bm>=dm[0]&&S.bm<=TODAY.slice(0,7)?S.bm:dm[dm.length-1];
+  const ky=+k.slice(0,4);if(S.year!==ky)S.year=ky;
+  const ym=MN.map((_,i)=>monthTot(`${ky}-${pad(i+1)}`)),cur=monthTot(k),prev=monthTot(kOf(mIdx(k)-1));
+  const max=Math.max(1,...ym.map(x=>Math.max(x.in,x.out)))*1.08;
+  const[y,m]=k.split('-');
+  const vgl=prev.has?(cur.out-prev.out):null;
+  b.innerHTML=`<div class="row" style="justify-content:space-between;align-items:center">
+    <p class="lead">${MF[+m-1][0].toUpperCase()+MF[+m-1].slice(1)} ${y} · eruit</p>
+    <div class="row" style="gap:6px"><button class="mnav" data-bm="${kOf(mIdx(k)-1)}" aria-label="Vorige maand" ${k<=dm[0]?'disabled':''}>‹</button><button class="mnav" data-bm="${kOf(mIdx(k)+1)}" aria-label="Volgende maand" ${k>=TODAY.slice(0,7)?'disabled':''}>›</button></div></div>
+  <div class="big">${esc(eur(cur.out))}</div>
+  <p class="sub">${cur.has?`Erin ${esc(eur(cur.in))}${vgl!==null?` · ${vgl>0.004?esc(eur(vgl))+' meer':vgl<-0.004?esc(eur(-vgl))+' minder':'evenveel'} eruit dan ${MN[(+m+10)%12]}`:''}`:'Nog geen transacties in deze maand.'}</p>
+  <div class="chart" role="img" aria-label="Per maand in ${ky}: inkomsten tegenover uitgaven">
+    ${ym.map(x=>`<button class="col${x.k===k?' sel':''}" data-bm="${x.k}" title="${esc(kLabel(x.k))}: in ${esc(eur(x.in))}, uit ${esc(eur(x.out))}"><i class="b-in" style="height:${x.in/max*100}%"></i><i class="b-out" style="height:${x.out/max*100}%"></i></button>`).join('')}
   </div>
-  <div class="mlab">${MN.map(m=>`<span>${m}</span>`).join('')}</div>
-  <div class="legend"><span><b style="background:rgba(255,255,255,.3)"></b>Erin</span><span><b style="background:var(--lime)"></b>Eruit</span></div>
+  <div class="mlab">${MN.map((mm,i)=>`<span${`${ky}-${pad(i+1)}`===k?' class="sel"':''}>${mm}</span>`).join('')}</div>
+  <div class="legend"><span><b style="background:rgba(255,255,255,.3)"></b>Erin</span><span><b style="background:var(--lime)"></b>Eruit</span><span>Tik op een maand om hem te bekijken</span></div>
   <div class="figs">
-    <div><small>Eruit in ${S.year}</small><strong>${esc(eur0(TO))}</strong></div>
-    <div><small>Erin in ${S.year}</small><strong>${esc(eur0(TI))}</strong></div>
-    <div><small>Verschil in ${S.year}</small><strong class="${TI-TO>=0?'ok':'bad'}">${esc(eur0(TI-TO))}</strong></div>
-    <div><small>Categorieën</small><strong>${A.uit.length+A.inn.length}</strong></div>
+    <div><small>Eruit</small><strong>${esc(eur0(cur.out))}</strong></div>
+    <div><small>Erin</small><strong>${esc(eur0(cur.in))}</strong></div>
+    <div><small>Verschil</small><strong class="${cur.in-cur.out>=0?'ok':'bad'}">${esc(eur0(cur.in-cur.out))}</strong></div>
+    <div><small>Regels</small><strong>${cur.n}</strong></div>
   </div>`;
 }
 
@@ -298,7 +308,7 @@ function postTable(rows,title,hint,neg){
   if(!rows.length)return`<div class="sec"><h2>${title}</h2><p class="hint">Nog niets gevonden.</p></div>`;
   const G=groups(rows).sort((a,b)=>Math.abs(sum(b[1].map(r=>r.pm)))-Math.abs(sum(a[1].map(r=>r.pm))));
   return`<div class="sec"><h2>${title}</h2><p class="hint">${hint}</p><table class="stack"><thead><tr><th>Categorie</th><th>Hoe vaak</th><th class="num">Per keer</th><th class="num">Per maand</th><th>Volgende</th></tr></thead><tbody>
-  ${G.map(([c,rs])=>`<tr class="grp"><td colspan="3">${esc(c)}</td><td class="num">${esc(eur(Math.abs(sum(rs.map(r=>r.pm)))))}</td><td></td></tr>`+rs.map(r=>`<tr><td class="ind">${esc(r.p.n)}</td><td>${freqTag(r.freq)}</td><td class="num">${esc(eur(Math.abs(r.keer)))}</td><td class="num">${esc(eur(Math.abs(r.pm)))}</td><td class="m">${r.next?esc(kLabel(r.next)):''}</td></tr>`).join('')).join('')}
+  ${G.map(([c,rs])=>{const key=title+'|'+c,op=S.open.has(key);return`<tr class="grp" data-grp="${esc(key)}" tabindex="0" aria-expanded="${op}"><td colspan="3"><span class="chev">${op?'▾':'▸'}</span>${esc(c)} <span class="m" style="font-weight:400">(${rs.length})</span></td><td class="num">${esc(eur(Math.abs(sum(rs.map(r=>r.pm)))))}</td><td></td></tr>`+(op?rs.map(r=>`<tr><td class="ind">${esc(r.p.n)}</td><td>${freqTag(r.freq)}</td><td class="num">${esc(eur(Math.abs(r.keer)))}</td><td class="num">${esc(eur(Math.abs(r.pm)))}</td><td class="m">${r.next?esc(kLabel(r.next)):''}</td></tr>`).join(''):'')}).join('')}
   </tbody><tfoot><tr><td>Totaal</td><td></td><td></td><td class="num ${neg?'n':'p'}">${esc(eur(Math.abs(sum(rows.map(r=>r.pm)))))}</td><td></td></tr></tfoot></table></div>`;
 }
 function yearGrid(A){
@@ -309,7 +319,7 @@ function yearGrid(A){
   return`<div class="sec"><h2>Jaaroverzicht ${y}</h2>
   <p class="hint">Alle bij- en afschrijvingen per subcategorie en categorie. Categorieën op "negeren" tellen niet mee in de totalen.</p>
   ${rows.length?`<div class="scroll"><table class="year"><thead><tr><th>Subcategorie / categorie</th>${MN.map(m=>`<th class="num">${m}</th>`).join('')}<th class="num">Totaal</th></tr></thead><tbody>
-  ${G.map(([c,rs])=>`<tr class="grp"><td>${esc(c)}</td>${ks.map(k=>cell(r2(sum(rs.map(r=>r.m[k]||0))))).join('')}${cell(r2(sum(rs.map(r=>sum(ks.map(k=>r.m[k]||0))))))}</tr>`+rs.map(r=>`<tr class="${r.p.role==='negeer'?'m':''}"><td class="ind">${esc(r.p.n)}${r.p.role==='eigen'?' <span class="tag">eigen</span>':''}${r.p.role==='negeer'?' <span class="tag">genegeerd</span>':''}</td>${ks.map(k=>cell(r.m[k]||0)).join('')}${cell(r2(sum(ks.map(k=>r.m[k]||0))))}</tr>`).join('')).join('')}
+  ${G.map(([c,rs])=>{const key='jaar|'+c,op=S.open.has(key);return`<tr class="grp" data-grp="${esc(key)}" tabindex="0" aria-expanded="${op}"><td><span class="chev">${op?'▾':'▸'}</span>${esc(c)}</td>${ks.map(k=>cell(r2(sum(rs.map(r=>r.m[k]||0))))).join('')}${cell(r2(sum(rs.map(r=>sum(ks.map(k=>r.m[k]||0))))))}</tr>`+(op?rs.map(r=>`<tr class="${r.p.role==='negeer'?'m':''}"><td class="ind">${esc(r.p.n)}${r.p.role==='eigen'?' <span class="tag">eigen</span>':''}${r.p.role==='negeer'?' <span class="tag">genegeerd</span>':''}</td>${ks.map(k=>cell(r.m[k]||0)).join('')}${cell(r2(sum(ks.map(k=>r.m[k]||0))))}</tr>`).join(''):'')}).join('')}
   </tbody><tfoot>
   <tr><td>Inkomsten</td>${T.map(t=>cell(t.in)).join('')}${cell(r2(sum(T.map(t=>t.in))))}</tr>
   <tr><td>Uitgaven</td>${T.map(t=>cell(-t.out)).join('')}${cell(r2(-sum(T.map(t=>t.out))))}</tr>
@@ -528,6 +538,8 @@ async function commit(){
 document.addEventListener('click',async e=>{
   const bg=e.target.closest('[data-big]');if(bg){const s=S.shots.find(x=>x.id===bg.dataset.big);if(s){const o=$('#big');o.querySelector('img').src=s.url;o.hidden=false}return}
   if(e.target.closest('[data-act="bigClose"]')||e.target.id==='big'){$('#big').hidden=true;return}
+  const bmb=e.target.closest('[data-bm]');if(bmb&&!bmb.disabled){S.bm=bmb.dataset.bm;render();return}
+  const gr=e.target.closest('[data-grp]');if(gr){const k=gr.dataset.grp;S.open.has(k)?S.open.delete(k):S.open.add(k);render();return}
   const g=e.target.closest('[data-go]');if(g){go(g.dataset.go);return}
   const mb=e.target.closest('#menuBtn');if(mb){if(!S.user||S.mfaCode||S.mfaSetup)return;const m=$('#menu');m.hidden=!m.hidden;mb.setAttribute('aria-expanded',String(!m.hidden));return}
   if(!e.target.closest('#menu')&&!$('#menu').hidden){$('#menu').hidden=true;$('#menuBtn').setAttribute('aria-expanded','false')}
@@ -660,7 +672,8 @@ document.addEventListener('dragover',e=>{const d=e.target.closest?.('#drop');if(
 document.addEventListener('dragleave',e=>{const d=e.target.closest?.('#drop');if(d)d.classList.remove('over')});
 document.addEventListener('drop',e=>{const d=e.target.closest?.('#drop');if(d){e.preventDefault();d.classList.remove('over');addShots(e.dataTransfer.files)}});
 document.addEventListener('paste',e=>{if(!S.user)return;const fs=[...(e.clipboardData?.files||[])];if(fs.some(f=>f.type.startsWith('image/'))){e.preventDefault();addShots(fs)}});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#menu').hidden){$('#menu').hidden=true;$('#menuBtn').setAttribute('aria-expanded','false');$('#menuBtn').focus()}});
+document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches?.('[data-grp]')){e.preventDefault();e.target.click();return}
+if(e.key==='Escape'&&!$('#menu').hidden){$('#menu').hidden=true;$('#menuBtn').setAttribute('aria-expanded','false');$('#menuBtn').focus()}});
 window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(TABS.includes(h)&&h!==S.tab){S.tab=h;render()}});
 
 /* ---------- start ---------- */
