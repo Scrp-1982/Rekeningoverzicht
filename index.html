@@ -74,7 +74,7 @@ input[type=checkbox]{width:22px;height:22px;min-height:0;accent-color:var(--acc)
 .drop.over{border-color:var(--acc)}
 .drop strong{display:block;font-size:18px}
 .shots{display:flex;flex-wrap:wrap;gap:12px;margin:16px 0}
-.shot{width:96px;font-size:12px;color:var(--mut);text-align:center}
+.shot{width:110px;overflow-wrap:anywhere;font-size:12px;color:var(--mut);text-align:center}
 .shot img{width:96px;height:150px;object-fit:cover;object-position:top;border-radius:8px;border:1px solid var(--line);display:block;margin-bottom:4px}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-size:15px;max-width:90vw;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
 .toast.on{opacity:1}
@@ -116,7 +116,7 @@ html{scroll-padding-top:72px}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 {
-const VERSIE='2026-12-04.7';
+const VERSIE='2026-12-04.8';
 const SUPABASE_URL='https://ifumjocqapnpykkbvuql.supabase.co';
 const SUPABASE_KEY='sb_publishable_D0LYm97BaNzOBZmooCl3Gg_mMVId9-2';
 const FUNCTIE='afschrift-lezen';
@@ -324,8 +324,8 @@ function vInlezen(){
   return`<div class="sec"><h2>Screenshots inlezen</h2><p class="hint">Gebruik screenshots van je vaste-lastenrekening. Op je telefoon kies je ze uit je foto's, op de computer kun je ook plakken met Ctrl+V. Screenshots worden niet bewaard: na het uitlezen gooit de app ze direct weg.</p>
   <label class="drop" id="drop" for="file"><strong>Kies screenshots of sleep ze hierheen</strong><span class="m">Meerdere tegelijk kan</span></label>
   ${S.done?`<p class="hint" style="margin-top:12px">${S.done} ${S.done===1?'screenshot':'screenshots'} uitgelezen en weggegooid.</p>`:''}
-  ${S.shots.length?`<div class="shots">${S.shots.map(s=>`<div class="shot"><img src="${s.url}" alt="">${esc(s.status)}</div>`).join('')}</div>
-  <div class="row"><button class="pri" data-act="read" ${S.busy?'disabled':''}>${S.busy?'Bezig met uitlezen…':'Lees screenshots uit'}</button><button class="ghost" data-act="clearShots">Screenshots weghalen</button></div>`:''}
+  ${S.shots.length?`<div class="shots">${S.shots.map(s=>`<div class="shot"><img src="${s.url}" alt="">${esc(s.status)}${s.fout&&s.status==='niet gelukt'?`<br><span class="n">${esc(s.fout)}</span>`:''}</div>`).join('')}</div>
+  <div class="row"><button class="pri" data-act="read" ${S.busy?'disabled':''}>${S.busy?'Bezig met uitlezen…':S.shots.some(s=>s.status==='niet gelukt')?'Opnieuw proberen':'Lees screenshots uit'}</button><button class="ghost" data-act="clearShots">Screenshots weghalen</button></div>`:''}
   </div>
   ${S.pend.length?`<div class="sec"><h2>Kies wat je overneemt</h2><p class="hint">Controleer de regels en pas aan waar nodig. De subcategorie en categorie die je bij een omschrijving kiest, onthoudt de app voor de volgende keer. Een bedrag dat op dezelfde dag al verwerkt is, staat uitgevinkt.</p>
   <div class="row" style="margin-bottom:8px"><button class="ghost" data-act="all">Alles aanvinken</button><button class="ghost" data-act="none">Alles uitvinken</button></div>
@@ -441,44 +441,53 @@ function addShots(files){
 }
 async function naarBase64(file){
   const img=await createImageBitmap(file);
-  const sc=Math.min(1,2000/Math.max(img.width,img.height));
+  const sc=Math.min(1,1600/Math.max(img.width,img.height));
   const c=document.createElement('canvas');c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);
   c.getContext('2d').drawImage(img,0,0,c.width,c.height);
-  return c.toDataURL('image/jpeg',.88).split(',')[1];
+  return c.toDataURL('image/jpeg',.82).split(',')[1];
 }
 async function functieFout(error){
-  try{const j=await error.context.json();if(j?.fout)return j.fout}catch(e){}
-  return error?.message||'onbekende fout';
+  const st=error?.context?.status;
+  try{const j=await error.context.clone().json();if(j?.fout)return j.fout}catch(e){}
+  if(st===401)return 'Je sessie is verlopen. Log opnieuw in.';
+  if(st===504||st===546)return 'Het uitlezen duurde te lang. Probeer het opnieuw.';
+  if(st===413)return 'Het screenshot is te groot.';
+  return (error?.message||'onbekende fout')+(st?` (code ${st})`:'');
+}
+async function leesEen(s){
+  s.status='bezig…';render();
+  try{
+    const beelden=[{mime:'image/jpeg',data:await naarBase64(s.file)}];
+    const{data,error}=await sb.functions.invoke(FUNCTIE,{body:{beelden,vandaag:TODAY,subcategorieen:S.posts.map(p=>({naam:p.n,categorie:catById(p.c)?.naam||''})),categorieen:S.cats.map(c=>c.naam)}});
+    if(error)throw new Error(await functieFout(error));
+    let n=0;
+    for(const t of data?.transacties||[]){
+      const a=Number(t.bedrag);if(!isFinite(a)||!a)continue;
+      const rp=matchRule(t.omschrijving);
+      const pn=rp?rp.n:(t.subcategorie||String(t.omschrijving||'').slice(0,30));
+      const ex=postByName(pn);
+      const cn=(ex&&catById(ex.c)?.naam)||t.categorie||'';
+      S.pend.push({id:crypto.randomUUID(),on:true,d:okDate(t.datum)?t.datum:TODAY,o:t.omschrijving||'',pn,cn,a:r2(a),np:!ex});n++;
+    }
+    s.status='uitgelezen';URL.revokeObjectURL(s.url);s.file=null;S.done++;
+    return n;
+  }catch(e){s.status='niet gelukt';s.fout=e.message||String(e);return -1}
 }
 async function readShots(){
   if(S.busy)return;
-  const todo=S.shots.filter(s=>s.status!=='uitgelezen');
+  const todo=S.shots.filter(s=>s.status!=='uitgelezen'&&s.status!=='bezig…');
   if(!todo.length)return;
-  S.busy=true;render();let added=0;
-  for(let i=0;i<todo.length;i+=4){
-    const groep=todo.slice(i,i+4);
-    groep.forEach(s=>s.status='bezig…');render();
-    try{
-      const beelden=[];for(const s of groep)beelden.push({mime:'image/jpeg',data:await naarBase64(s.file)});
-      const{data,error}=await sb.functions.invoke(FUNCTIE,{body:{beelden,vandaag:TODAY,subcategorieen:S.posts.map(p=>({naam:p.n,categorie:catById(p.c)?.naam||''})),categorieen:S.cats.map(c=>c.naam)}});
-      if(error)throw new Error(await functieFout(error));
-      for(const t of data?.transacties||[]){
-        const a=Number(t.bedrag);if(!isFinite(a)||!a)continue;
-        const rp=matchRule(t.omschrijving);
-        const pn=rp?rp.n:(t.subcategorie||String(t.omschrijving||'').slice(0,30));
-        const ex=postByName(pn);
-        const cn=(ex&&catById(ex.c)?.naam)||t.categorie||'';
-        S.pend.push({id:crypto.randomUUID(),on:true,d:okDate(t.datum)?t.datum:TODAY,o:t.omschrijving||'',pn,cn,a:r2(a),np:!ex});added++;
-      }
-      for(const s of groep){s.status='uitgelezen';URL.revokeObjectURL(s.url);s.file=null;S.done++}
-    }catch(e){
-      groep.forEach(s=>s.status='niet gelukt');toast(e.message||String(e));break;
-    }
-  }
+  S.busy=true;render();
+  let added=0,mislukt=[];
+  const rij=todo.slice();
+  async function werker(){while(rij.length){const s=rij.shift();const n=await leesEen(s);if(n<0)mislukt.push(s.fout);else added+=n;render()}}
+  await Promise.all([werker(),werker()]);
   S.shots=S.shots.filter(s=>s.status!=='uitgelezen');
   markDups();
   S.busy=false;render();
-  if(added)toast(`${added} regels gevonden. Kies wat je overneemt.`);
+  if(mislukt.length)toast(`${mislukt.length} ${mislukt.length===1?'screenshot':'screenshots'} niet gelukt: ${mislukt[0]}`);
+  else if(added)toast(`${added} regels gevonden. Kies wat je overneemt.`);
+  else toast('Geen transacties gevonden op de screenshots.');
 }
 async function commit(){
   const sel=S.pend.filter(r=>r.on);
