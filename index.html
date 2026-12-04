@@ -90,12 +90,52 @@ tr.confirm td{background:light-dark(#fff1ee,#2a1714)}tr.edit td{background:var(-
 .kchip.edit,.kchip.confirm{padding:4px 6px 4px 12px;gap:6px;font-weight:400;flex-wrap:wrap;border-radius:12px}.kchip.confirm{background:light-dark(#fff1ee,#2a1714)}
 .kchip button.icon{width:34px;min-height:34px}
 .scroll>.bg{width:100%}
+.bgin .hint{position:sticky;left:0;width:min(100%,calc(100vw - 2*max(5vw,16px)))}
+@media(max-width:600px){
+ input:not([type=checkbox]),select{font-size:16px!important}
+ .rev thead,.catt thead,.subt thead{display:none}
+ .rev tbody tr{display:grid;grid-template-columns:26px minmax(0,1fr) minmax(0,1fr);grid-template-areas:"on d a" ". cn sn" ". tg tg";gap:6px;padding:9px 0;border-bottom:1px solid var(--line)}
+ .rev td,.catt td,.subt td{border:0;padding:0;display:block}
+ .rev td:nth-child(1){grid-area:on;align-self:center}.rev td:nth-child(2){grid-area:d}.rev td:nth-child(3){grid-area:cn}.rev td:nth-child(4){grid-area:sn}.rev td:nth-child(5){grid-area:a}.rev td:nth-child(6){grid-area:tg}
+ .rev td:nth-child(6):empty{display:none}
+ .rev input:not([type=checkbox]),.catt input,.subt input,.subt select{min-height:36px;height:36px;padding:4px 8px}
+ .catt tbody tr{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
+ .catt td.num{font-size:13px;color:var(--mut)}.catt td:nth-child(2)::after{content:" sub"}.catt td:nth-child(3)::after{content:" regels"}
+ .subt tbody tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;grid-template-areas:"c s x" "so so n";gap:6px;padding:8px 0;border-bottom:1px solid var(--line)}
+ .subt td:nth-child(1){grid-area:c}.subt td:nth-child(2){grid-area:s}.subt td:nth-child(3){grid-area:so}.subt td:nth-child(4){grid-area:n;align-self:center;font-size:13px;color:var(--mut)}.subt td:nth-child(4)::after{content:" regels"}.subt td:nth-child(5){grid-area:x;align-self:center}
+ .bg tr.edit input:not([type=checkbox]),.tx tr.edit input:not([type=checkbox]),.kchip input{height:32px;min-height:32px}
+}
+.bgscroll{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 calc(-1 * max(5vw,16px));padding:0 max(5vw,16px)}
+.bgin .bg{width:100%}
+.bgin .bg td:first-child,.bgin .bg th:first-child{position:sticky;left:0;background:var(--bg);z-index:1}
+.bgin .bg tr.edit td:first-child{background:var(--soft)}.bgin .bg tr.confirm td:first-child{position:static}
+.bgin .bh{position:sticky;left:0;width:min(100%,calc(100vw - 2*max(5vw,16px)))}
+.bgin .snap{position:sticky;left:0;width:min(100%,calc(100vw - 2*max(5vw,16px)))}
 .bg td{height:auto;padding:5px 8px;font-size:15px}.bg th{padding:5px 8px}.bg .chg{font-weight:600}
 .bg button.icon{width:32px;min-height:32px}.bg .acts button{margin-left:0}
 .bg tfoot td{padding-top:7px;padding-bottom:7px}
 .bgv .sec{margin-bottom:14px}
-.nob{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mut);margin-top:4px}.nob input{width:18px;height:18px}
+.nob{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--mut);margin-top:3px}.nob input[type=checkbox]{width:14px;height:14px;min-height:0;margin:0}
+.cf{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.cf-b{white-space:nowrap}
+button.mini{min-height:28px;height:28px;min-width:28px;padding:0 8px;border-radius:6px;font-size:13px;display:inline-grid;place-items:center;vertical-align:middle;margin-left:3px}
+button.mini.ok{background:var(--acc);border-color:var(--acc);color:var(--bg);width:28px;padding:0}
+button.mini:not(.ok):not(.danger){width:28px;padding:0;color:var(--mut)}
+button.mini.danger{background:var(--neg);border-color:var(--neg);color:#fff}
+.bg tr.edit td,.tx tr.edit td{padding:4px 6px!important;vertical-align:top}
+.bg tr.edit input:not([type=checkbox]),.tx tr.edit input:not([type=checkbox]),.kchip input{min-height:28px;height:28px;padding:2px 7px;font-size:14px;border-radius:5px}
+.bg tr.edit td.acts,.tx tr.edit td.acts{padding-top:4px!important}
+.bg tr.confirm td,.tx tr.confirm td{padding:4px 8px!important;font-size:14px}
+.kchip.edit,.kchip.confirm{padding:3px 4px 3px 10px;font-size:14px}
 .bgv .bg tr.otm td{font-weight:700;border-top:1px solid var(--ink)}
+.cblok{border-bottom:1px solid var(--line)}.cblok:first-of-type{border-top:1px solid var(--line)}
+.crow,.srow{display:flex;align-items:center;gap:8px;min-height:40px;padding:2px 4px}
+.crow .ctog{all:unset;cursor:pointer;flex:1;min-width:0;padding:6px 0;font-size:15px}.crow .ctog:focus-visible{outline:2px solid var(--coral)}
+.crow .ctog .m{font-weight:400;font-size:13px}
+.cr-b{display:flex;gap:2px;margin-left:auto;white-space:nowrap}.cr-b button.icon{width:30px;min-height:30px}.cr-b button.icon svg{width:16px;height:16px}
+.subs{padding:0 0 6px 22px}.srow{font-size:14px;border-top:1px solid var(--line);min-height:36px}.srow>span:first-child{flex:1;min-width:0}.srow .sn{font-size:12px;white-space:nowrap}
+.srow.add{border-top:1px dashed var(--line)}
+.crow.edit,.srow.edit{background:var(--soft);padding:5px 6px;flex-wrap:wrap}.crow.edit input,.srow.edit input,.srow.edit select{min-height:30px;height:30px;padding:2px 7px;font-size:14px;width:auto;flex:1;min-width:110px}
+.crow.confirm,.srow.confirm{background:light-dark(#fff1ee,#2a1714);padding:5px 8px;font-size:14px;justify-content:space-between}
 .bh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:2px}
 .bgv .bh h2{font-size:16px;margin:0}.bh-a{display:flex;gap:12px}
 button.link{all:unset;cursor:pointer;color:var(--acc);font-size:14px;font-weight:500;padding:4px 0}button.link:hover{text-decoration:underline}button.link:focus-visible{outline:2px solid var(--coral)}
@@ -195,7 +235,7 @@ html{scroll-padding-top:72px}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 {
-const VERSIE='2026-12-04.33';
+const VERSIE='2026-12-04.38';
 const SUPABASE_URL='https://ifumjocqapnpykkbvuql.supabase.co';
 const SUPABASE_KEY='sb_publishable_D0LYm97BaNzOBZmooCl3Gg_mMVId9-2';
 const FUNCTIE='afschrift-lezen';
@@ -227,7 +267,7 @@ const NOCAT='Zonder categorie';const ALG='Algemeen';
 const DEF=['50+ Mobiel','ASR','Belastingdienst','Dela','DPG Media','Eigen Rekening','Eneco','Energiewacht','Essent','Hostnet','HVV Tubantia','Interpolis Zorg','KPN','Netflix','NH1816 verz','Postcodeloterij','Rabo kosten','Verzekering','Vitens','Vriendenkring','VW Lease','Ziggo'];
 
 const sb=window.supabase?window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY):null;
-const S={user:null,ready:false,mfaCode:false,mfaSetup:false,bm:null,open:new Set(),editTx:null,delTx:null,beg:[],kol:[],bw:{},kEdit:null,kDel:null,bgEdit:null,snapM:null,snapAsk:false,bgDel:null,bgHidden:false,factors:[],enroll:null,zeker:null,cats:[],posts:[],tx:[],rules:[],byM:{},year:NOW.getFullYear(),tm:TODAY.slice(0,7),tab:'inlezen',pend:[],shots:[],done:0,busy:false};
+const S={user:null,ready:false,mfaCode:false,mfaSetup:false,bm:null,open:new Set(),editTx:null,delTx:null,beg:[],kol:[],bw:{},kEdit:null,kDel:null,bgEdit:null,catOpen:new Set(),catEdit:null,catDel:null,snapM:null,snapAsk:false,bgDel:null,bgHidden:false,factors:[],enroll:null,zeker:null,cats:[],posts:[],tx:[],rules:[],byM:{},year:NOW.getFullYear(),tm:TODAY.slice(0,7),tab:'inlezen',pend:[],shots:[],done:0,busy:false};
 
 let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),4000)}
 const fout=(wat,e)=>toast(`${wat} lukte niet: ${e?.message||e||'onbekende fout'}`);
@@ -435,7 +475,7 @@ function vInlezen(){
   ${S.pend.length?`<div class="sec"><h2>Kies wat je overneemt</h2><p class="hint">Controleer de regels en pas aan waar nodig. De categorie (bijvoorbeeld Belastingdienst) en subcategorie (bijvoorbeeld Wegenbelasting) die je kiest, onthoudt de app voor de volgende keer. Laat je de subcategorie leeg, dan valt de regel onder de categorie zelf. Een bedrag dat op dezelfde dag al verwerkt is, staat uitgevinkt.</p>
   <div class="row" style="margin-bottom:8px"><button class="ghost" data-act="all">Alles aanvinken</button><button class="ghost" data-act="none">Alles uitvinken</button></div>
   ${lists()}
-  <table class="stack"><thead><tr><th>Mee</th><th>Datum</th><th>Categorie</th><th>Subcategorie</th><th class="num">Bedrag</th><th></th></tr></thead><tbody>
+  <table class="rev"><thead><tr><th>Mee</th><th>Datum</th><th>Categorie</th><th>Subcategorie</th><th class="num">Bedrag</th><th></th></tr></thead><tbody>
   ${S.pend.map((r,i)=>`<tr class="${r.dup?'m':''}"><td><input type="checkbox" id="p${r.id}on" data-pi="${i}" data-f="on" ${r.on?'checked':''} aria-label="Overnemen"></td>
   <td><input type="date" id="p${r.id}d" data-pi="${i}" data-f="d" value="${esc(r.d)}"></td>
   <td><input id="p${r.id}cn" data-pi="${i}" data-f="cn" list="catlist" value="${esc(r.cn||'')}" placeholder="Bijvoorbeeld Belastingdienst"></td>
@@ -450,6 +490,8 @@ function vInlezen(){
 /* ---------- transacties ---------- */
 const ICO={
   pen:'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>',
+  ok:'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  x:'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
   del:'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="M6 7l1 13h10l1-13"/><path d="M9 7V4h6v3"/></svg>'};
 const dNL=d=>String(d).split('-').reverse().join('-');
 function txEdit(t,nieuw){
@@ -458,11 +500,11 @@ function txEdit(t,nieuw){
   <td><input id="e-cn" list="catlist" value="${esc(cn)}" placeholder="Bijvoorbeeld Belastingdienst" aria-label="Categorie"></td>
   <td><input id="e-sn" list="${subList(cn)}" value="${esc(sn)}" placeholder="Optioneel" aria-label="Subcategorie"></td>
   <td><input id="e-a" inputmode="decimal" style="text-align:right" value="${esc(amtIn(t.a))}" placeholder="-12,50" aria-label="Bedrag"></td>
-  <td class="acts"><button class="pri" data-txsave="${t.id}">${nieuw?'Toevoegen':'Opslaan'}</button><button class="ghost" data-act="txCancel">Annuleren</button></td></tr>`;
+  <td class="acts"><button class="mini ok" data-txsave="${t.id}" aria-label="${nieuw?'Toevoegen':'Opslaan'}" title="${nieuw?'Toevoegen':'Opslaan'}">${ICO.ok}</button><button class="mini" data-act="txCancel" aria-label="Annuleren" title="Annuleren">${ICO.x}</button></td></tr>`;
 }
 function txRow(t){
   const p=postById(t.p);
-  if(S.delTx===t.id)return`<tr class="confirm"><td colspan="3"><strong>Regel verwijderen?</strong> ${esc(dNL(t.d))} · ${esc(catOf(p))}${subLabel(p)?' · '+esc(subLabel(p)):''}</td><td class="num">${esc(eur(t.a))}</td><td class="acts"><button class="danger" data-txdel="${t.id}">Verwijderen</button><button class="ghost" data-act="txCancel">Annuleren</button></td></tr>`;
+  if(S.delTx===t.id)return`<tr class="confirm"><td colspan="5"><div class="cf"><span><strong>Regel verwijderen?</strong> ${esc(dNL(t.d))} · ${esc(catOf(p))}${subLabel(p)?' · '+esc(subLabel(p)):''} · ${esc(eur(t.a))}</span><span class="cf-b"><button class="mini danger" data-txdel="${t.id}">Verwijderen</button><button class="mini" data-act="txCancel" aria-label="Annuleren" title="Annuleren">${ICO.x}</button></span></div></td></tr>`;
   return`<tr><td class="nowrap">${esc(dNL(t.d))}</td><td>${esc(catOf(p))}</td><td class="m">${esc(subLabel(p))}</td><td class="num ${t.a<0?'n':'p'}">${esc(eur(t.a))}</td>
   <td class="acts"><button class="icon" data-txedit="${t.id}" aria-label="Bewerken" title="Bewerken">${ICO.pen}</button><button class="icon" data-txask="${t.id}" aria-label="Verwijderen" title="Verwijderen">${ICO.del}</button></td></tr>`;
 }
@@ -516,9 +558,9 @@ function bgRow(r,auto){
     return`<tr class="edit"><td>${auto?naam:`<input id="g-oms" value="${esc(r.oms)}" placeholder="Omschrijving" aria-label="Omschrijving">`}${isVast?`<label class="nob"><input type="checkbox" id="g-nob" ${r.b?.niet_overmaken?'checked':''}> Niet meetellen bij overmaken</label>`:''}</td>
     <td><input id="g-nu" inputmode="decimal" style="text-align:right" value="${esc(nuV)}" placeholder="-45,00" aria-label="Nu"></td>
     ${S.kol.map((k,i)=>`<td><input class="g-k" data-k="${k.id}" inputmode="decimal" style="text-align:right" value="${r.vs[i+1].eigen?esc(amtIn(r.vs[i+1].v)):''}" placeholder="${esc(amtIn(r.vs[i+1].v))}" aria-label="${esc(k.naam)}"></td>`).join('')}
-    <td class="acts"><button class="pri" data-bgsave="${esc(r.key)}">Opslaan</button><button class="ghost" data-act="bgCancel">Annuleren</button></td></tr>`;
+    <td class="acts"><button class="mini ok" data-bgsave="${esc(r.key)}" aria-label="Opslaan" title="Opslaan">${ICO.ok}</button><button class="mini" data-act="bgCancel" aria-label="Annuleren" title="Annuleren">${ICO.x}</button></td></tr>`;
   }
-  if(S.bgDel===r.key)return`<tr class="confirm"><td colspan="${nC}"><strong>${auto?'Regel verbergen uit de begroting?':'Regel verwijderen?'}</strong> ${naam}</td><td class="acts"><button class="danger" data-bgdel="${esc(r.key)}">${auto?'Verbergen':'Verwijderen'}</button><button class="ghost" data-act="bgCancel">Annuleren</button></td></tr>`;
+  if(S.bgDel===r.key)return`<tr class="confirm"><td colspan="${nC+2}"><div class="cf"><span><strong>${auto?'Regel verbergen uit de begroting?':'Regel verwijderen?'}</strong> ${naam}</span><span class="cf-b"><button class="mini danger" data-bgdel="${esc(r.key)}">${auto?'Verbergen':'Verwijderen'}</button><button class="mini" data-act="bgCancel" aria-label="Annuleren" title="Annuleren">${ICO.x}</button></span></div></td></tr>`;
   return`<tr${r.verborgen?' class="m"':''}><td>${naam}${r.b?.niet_overmaken?' <span class="tag" title="Telt niet mee bij Over te maken betaalrekening">niet overmaken</span>':''}</td>${r.vs.map((x,i)=>`<td class="num${kl(x.v)}${i&&x.eigen?' chg':''}">${esc(eur(x.v))}</td>`).join('')}
   <td class="acts">${r.verborgen?`<button class="ghost" data-bgshow="${esc(r.sub.id)}">Terugzetten</button>`:`<button class="icon" data-bgedit="${esc(r.key)}" aria-label="Bewerken" title="Bewerken">${ICO.pen}</button><button class="icon" data-bgask="${esc(r.key)}" aria-label="${auto?'Verbergen':'Verwijderen'}" title="${auto?'Verbergen':'Verwijderen'}">${ICO.del}</button>`}</td></tr>`;
 }
@@ -530,18 +572,18 @@ function bgBlok(blok,rows,auto,hint,voet){
   const[hTxt,hExtra]=String(hint).split('<div class="snap');
   const acties=`${verb.length?`<button class="link" data-act="bgToggleHidden">${S.bgHidden?'Verborgen regels verbergen':`${verb.length} verborgen`}</button>`:''}${S.bgEdit==='nieuw:'+blok?'':`<button class="link" data-bgadd="${blok}">+ Regel toevoegen</button>`}`;
   return`<div class="sec"><div class="bh"><h2>${BLOK[blok]}</h2><span class="bh-a">${acties}</span></div>${hExtra?'<div class="snap'+hExtra:''}
-  <div class="scroll"><table class="bg" ${tblW()}>${colgroup()}${head()}<tbody>
+  <table class="bg" ${tblW()}>${colgroup()}${head()}<tbody>
   ${zicht.map(r=>bgRow(r,auto&&r.sub)).join('')}${nieuw}
   ${S.bgHidden?verb.map(r=>bgRow(r,true)).join(''):''}
-  </tbody><tfoot>${voet!==undefined?voet:`<tr><td>Subtotaal</td>${T.map(v=>`<td class="num${kl(v)}">${esc(eur(v))}</td>`).join('')}<td></td></tr>`}</tfoot></table></div>
+  </tbody><tfoot>${voet!==undefined?voet:`<tr><td>Subtotaal</td>${T.map(v=>`<td class="num${kl(v)}">${esc(eur(v))}</td>`).join('')}<td></td></tr>`}</tfoot></table>
   </div>`;
 }
 function kolBalk(){
   const chips=S.kol.map(k=>{
-    if(S.kEdit===k.id)return`<span class="kchip edit"><input id="k-naam" value="${esc(k.naam)}" aria-label="Naam van de kolom" style="width:150px"><button class="pri" data-ksave="${k.id}">Opslaan</button><button class="ghost" data-act="kCancel">Annuleren</button></span>`;
-    if(S.kDel===k.id)return`<span class="kchip confirm">Kolom <strong>${esc(k.naam)}</strong> verwijderen? Je aanpassingen in deze kolom gaan verloren.<button class="danger" data-kdel="${k.id}">Verwijderen</button><button class="ghost" data-act="kCancel">Annuleren</button></span>`;
+    if(S.kEdit===k.id)return`<span class="kchip edit"><input id="k-naam" value="${esc(k.naam)}" aria-label="Naam van de kolom" style="width:150px"><button class="mini ok" data-ksave="${k.id}" aria-label="Opslaan" title="Opslaan">${ICO.ok}</button><button class="mini" data-act="kCancel" aria-label="Annuleren" title="Annuleren">${ICO.x}</button></span>`;
+    if(S.kDel===k.id)return`<span class="kchip confirm">Kolom <strong>${esc(k.naam)}</strong> verwijderen? Je aanpassingen in deze kolom gaan verloren.<button class="mini danger" data-kdel="${k.id}">Verwijderen</button><button class="mini" data-act="kCancel" aria-label="Annuleren" title="Annuleren">${ICO.x}</button></span>`;
     return`<span class="kchip">${esc(k.naam)}<button class="icon" data-kedit="${k.id}" aria-label="Kolom ${esc(k.naam)} hernoemen" title="Hernoemen">${ICO.pen}</button><button class="icon" data-kask="${k.id}" aria-label="Kolom ${esc(k.naam)} verwijderen" title="Verwijderen">${ICO.del}</button></span>`}).join('');
-  const nieuw=S.kEdit==='nieuw'?`<span class="kchip edit"><input id="k-naam" placeholder="Bijvoorbeeld 2027-3" aria-label="Naam van de nieuwe kolom" style="width:170px"><button class="pri" data-ksave="nieuw">Toevoegen</button><button class="ghost" data-act="kCancel">Annuleren</button></span>`:`<button data-act="kAdd">Kolom toevoegen</button>`;
+  const nieuw=S.kEdit==='nieuw'?`<span class="kchip edit"><input id="k-naam" placeholder="Bijvoorbeeld 2027-3" aria-label="Naam van de nieuwe kolom" style="width:170px"><button class="mini ok" data-ksave="nieuw" aria-label="Toevoegen" title="Toevoegen">${ICO.ok}</button><button class="mini" data-act="kCancel" aria-label="Annuleren" title="Annuleren">${ICO.x}</button></span>`:`<button data-act="kAdd">Kolom toevoegen</button>`;
   return`<div class="kbar"><span class="m">Kolommen na Nu:</span>${chips}${nieuw}</div>`;
 }
 function vBegroting(A){
@@ -551,37 +593,46 @@ function vBegroting(A){
   // totaal van blok 1 zonder de regels die je van een andere rekening betaalt, als positief bedrag
   const OT=tot(b1.filter(r=>!r.b?.niet_overmaken)).map(v=>r2(-v));
   return`<div class="sec"><h2>Begroting</h2><p class="hint">Bedragen per maand. Een min (rood) is geld dat eruit gaat, een plus (groen) is geld dat binnenkomt of dat je terugkrijgt. Elke kolom neemt de bedragen over van de kolom ervoor; wat je in een kolom aanpast, staat vetgedrukt. De vaste lasten neem je over uit een maand naar keuze; daarna blijven ze staan tot je dat opnieuw doet.</p>${kolBalk()}</div>
+  <div class="bgscroll"><div class="bgin" ${tblW()}>
   ${bgBlok('vast',b1,true,''+snapBalk(A))}
   ${bgBlok('eigen',b2,false,'Sparen, budgetten en verrekeningen, zoals Boodschappen of Sparen zomervakantie.')}
-  <div class="sec"><div class="scroll"><table class="bg tot" ${tblW()}>${colgroup()}<tbody>
+  <div class="sec"><table class="bg tot" ${tblW()}>${colgroup()}<tbody>
   <tr><td><strong>Totaal blok 1 en 2</strong></td>${TT.map(v=>`<td class="num${kl(v)}"><strong>${esc(eur(v))}</strong></td>`).join('')}<td></td></tr>
-  </tbody></table></div></div>
+  </tbody></table></div>
   ${bgBlok('inkomsten',b3,false,'',`<tr class="otm"><td>Over te maken betaalrekening</td>${OT.map(v=>`<td class="num">${esc(eur(v))}</td>`).join('')}<td></td></tr>`)}
-  <div class="sec"><div class="scroll"><table class="bg tot" ${tblW()}>${colgroup()}${head().replace('Omschrijving','')}<tbody>
+  <div class="sec"><table class="bg tot" ${tblW()}>${colgroup()}${head().replace('Omschrijving','')}<tbody>
   <tr class="mb"><td>Maandbudget</td>${MB.map(v=>`<td class="num${kl(v)}">${esc(eur(v))}</td>`).join('')}<td></td></tr>
-  </tbody></table></div><p class="hint" style="margin-top:6px">Inkomsten plus het totaal van blok 1 en 2.</p></div>`;
+  </tbody></table><p class="hint" style="margin-top:6px">Inkomsten plus het totaal van blok 1 en 2.</p></div></div></div>`;
 }
 
 /* ---------- categorieën ---------- */
+const SOORT={vast:'Vast',eigen:'Eigen overboeking',negeer:'Negeren'};
+function catRegels(cid){return S.tx.filter(t=>postById(t.p)?.c===cid).length}
+function subRegels(pid){return S.tx.filter(t=>t.p===pid).length}
+function vCatRij(c){
+  const subs=subsOf(c.id).slice().sort((a,b)=>(lc(a.n)===lc(ALG))-(lc(b.n)===lc(ALG))||a.n.localeCompare(b.n));
+  const echte=subs.filter(p=>lc(p.n)!==lc(ALG)).length,op=S.catOpen.has(c.id),n=catRegels(c.id);
+  let kop;
+  if(S.catEdit==='c:'+c.id)kop=`<div class="crow edit"><input id="c-naam" value="${esc(c.naam)}" aria-label="Naam van de categorie"><span class="cr-b"><button class="mini ok" data-catsave="c:${c.id}" aria-label="Opslaan" title="Opslaan">${ICO.ok}</button><button class="mini" data-act="catCancel" aria-label="Annuleren" title="Annuleren">${ICO.x}</button></span></div>`;
+  else if(S.catDel==='c:'+c.id)kop=`<div class="crow confirm"><span><strong>Categorie verwijderen?</strong> ${esc(c.naam)}</span><span class="cr-b"><button class="mini danger" data-catdel="c:${c.id}">Verwijderen</button><button class="mini" data-act="catCancel" aria-label="Annuleren" title="Annuleren">${ICO.x}</button></span></div>`;
+  else kop=`<div class="crow"><button class="ctog" data-cattog="${c.id}" aria-expanded="${op}"><span class="chev">${op?'▾':'▸'}</span><strong>${esc(c.naam)}</strong> <span class="m">${echte?`${echte} sub · `:''}${n} ${n===1?'regel':'regels'}</span></button>
+    <span class="cr-b"><button class="icon" data-catedit="c:${c.id}" aria-label="Categorie hernoemen" title="Hernoemen">${ICO.pen}</button>${n?'':`<button class="icon" data-catask="c:${c.id}" aria-label="Categorie verwijderen" title="Verwijderen">${ICO.del}</button>`}</span></div>`;
+  if(!op)return`<div class="cblok">${kop}</div>`;
+  const rij=p=>{
+    const k='s:'+p.id,nr=subRegels(p.id),alg=lc(p.n)===lc(ALG);
+    if(S.catEdit===k)return`<div class="srow edit"><input id="s-naam" value="${esc(p.n)}" aria-label="Naam van de subcategorie"><select id="s-soort" aria-label="Soort">${Object.entries(SOORT).map(([v,l])=>`<option value="${v}" ${p.role===v?'selected':''}>${l}</option>`).join('')}</select><select id="s-cat" aria-label="Categorie">${S.cats.map(x=>`<option value="${x.id}" ${x.id===p.c?'selected':''}>${esc(x.naam)}</option>`).join('')}</select><span class="cr-b"><button class="mini ok" data-catsave="${k}" aria-label="Opslaan" title="Opslaan">${ICO.ok}</button><button class="mini" data-act="catCancel" aria-label="Annuleren" title="Annuleren">${ICO.x}</button></span></div>`;
+    if(S.catDel===k)return`<div class="srow confirm"><span><strong>Subcategorie verwijderen?</strong> ${esc(p.n)}</span><span class="cr-b"><button class="mini danger" data-catdel="${k}">Verwijderen</button><button class="mini" data-act="catCancel" aria-label="Annuleren" title="Annuleren">${ICO.x}</button></span></div>`;
+    return`<div class="srow"><span>${alg?'<span class="m">Zonder subcategorie</span>':esc(p.n)}</span><span class="tag${p.role==='vast'?'':' k'}">${SOORT[p.role]||p.role}</span><span class="m sn">${nr} ${nr===1?'regel':'regels'}</span>
+      <span class="cr-b"><button class="icon" data-catedit="${k}" aria-label="Bewerken" title="Bewerken">${ICO.pen}</button>${nr?'':`<button class="icon" data-catask="${k}" aria-label="Verwijderen" title="Verwijderen">${ICO.del}</button>`}</span></div>`;
+  };
+  const nieuw=S.catEdit==='ns:'+c.id?`<div class="srow edit"><input id="s-naam" placeholder="Nieuwe subcategorie" aria-label="Naam van de subcategorie"><span class="cr-b"><button class="mini ok" data-catsave="ns:${c.id}" aria-label="Toevoegen" title="Toevoegen">${ICO.ok}</button><button class="mini" data-act="catCancel" aria-label="Annuleren" title="Annuleren">${ICO.x}</button></span></div>`:`<div class="srow add"><button class="link" data-catnewsub="${c.id}">+ Subcategorie toevoegen</button></div>`;
+  return`<div class="cblok open">${kop}<div class="subs">${subs.map(rij).join('')}${nieuw}</div></div>`;
+}
 function vCategorieen(A){
-  const rows=A.rows.slice().sort((a,b)=>catOf(a.p).localeCompare(catOf(b.p))||subLabel(a.p).localeCompare(subLabel(b.p)));
-  const nSub=c=>subsOf(c.id).length,nTx=c=>S.tx.filter(t=>postById(t.p)?.c===c.id).length;
-  return`<div class="sec"><h2>Categorieën</h2><p class="hint">Een categorie is de partij, zoals Belastingdienst of Essent. Daaronder kunnen meerdere subcategorieën vallen, zoals GLBT en Wegenbelasting. Hernoem hier een categorie; hij verandert dan overal mee.</p>
-  ${lists()}
-  <table class="stack"><thead><tr><th>Categorie</th><th class="num">Subcategorieën</th><th class="num">Regels</th><th></th></tr></thead><tbody>
-  ${S.cats.map(c=>`<tr><td><input id="k${c.id}" data-ki="${c.id}" value="${esc(c.naam)}"></td><td class="num">${subsOf(c.id).filter(p=>lc(p.n)!==lc(ALG)).length}</td><td class="num">${nTx(c)}</td><td>${nSub(c)?'':`<button class="ghost" data-delcat="${c.id}">Verwijder</button>`}</td></tr>`).join('')}
-  </tbody></table>
-  <form class="row" id="addCat" style="margin-top:14px"><input id="newCat" placeholder="Nieuwe categorie" style="max-width:300px"><button type="submit">Categorie toevoegen</button></form></div>
-  <div class="sec"><h2>Subcategorieën</h2><p class="hint">Kies per subcategorie wat hij is: een vaste last of inkomst, je eigen overboeking, of negeren. "Algemeen" staat voor regels zonder subcategorie.</p>
-  <table class="stack"><thead><tr><th style="width:30%">Categorie</th><th style="width:30%">Subcategorie</th><th style="width:22%">Soort</th><th class="num">Regels</th><th></th></tr></thead><tbody>
-  ${rows.map(r=>{const p=r.p;return`<tr>
-  <td><input id="q${p.id}c" data-qi="${p.id}" data-f="c" list="catlist" value="${esc(catById(p.c)?.naam||'')}" placeholder="${NOCAT}"></td>
-  <td><input id="q${p.id}n" data-qi="${p.id}" data-f="n" value="${esc(p.n)}"></td>
-  <td><select id="q${p.id}r" data-qi="${p.id}" data-f="role"><option value="vast" ${p.role==='vast'?'selected':''}>Vast</option><option value="eigen" ${p.role==='eigen'?'selected':''}>Eigen overboeking</option><option value="negeer" ${p.role==='negeer'?'selected':''}>Negeren</option></select></td>
-  <td class="num">${r.count}</td>
-  <td>${r.count?'':`<button class="ghost" data-delpost="${p.id}" aria-label="Verwijder subcategorie">Verwijder</button>`}</td></tr>`}).join('')}
-  </tbody></table>
-  <form class="row" id="addPost" style="margin-top:14px"><input id="newPostCat" list="catlist" placeholder="Categorie" style="max-width:240px"><input id="newPost" placeholder="Nieuwe subcategorie" style="max-width:240px"><button type="submit">Subcategorie toevoegen</button></form></div>
+  const nieuw=S.catEdit==='nc'?`<div class="cblok"><div class="crow edit"><input id="c-naam" placeholder="Nieuwe categorie" aria-label="Naam van de categorie"><span class="cr-b"><button class="mini ok" data-catsave="nc" aria-label="Toevoegen" title="Toevoegen">${ICO.ok}</button><button class="mini" data-act="catCancel" aria-label="Annuleren" title="Annuleren">${ICO.x}</button></span></div></div>`:'';
+  return`<div class="sec catv"><div class="bh"><h2>Categorieën</h2><span class="bh-a">${S.catEdit==='nc'?'':'<button class="link" data-act="catNew">+ Categorie toevoegen</button>'}</span></div>
+  <p class="hint">Tik op een categorie om de subcategorieën te zien. Met het potlood pas je een naam of de soort aan: vast, eigen overboeking of negeren. Verwijderen kan alleen als er geen regels aan hangen.</p>
+  ${nieuw}${S.cats.map(vCatRij).join('')}</div>
   <div class="sec"><h2>Herkenning</h2><p class="hint">${S.rules.length} ${S.rules.length===1?'omschrijving is':'omschrijvingen zijn'} gekoppeld aan een categorie en subcategorie. Bij het inlezen gaan jouw koppelingen altijd voor op de suggestie van de AI.</p>
   ${S.rules.length?`<details><summary>Bekijk koppelingen</summary><table><tbody>${S.rules.slice().sort((a,b)=>a.sleutel.localeCompare(b.sleutel)).map(x=>`<tr><td>${esc(x.sleutel)}</td><td>${esc(catOf(postById(x.subcategorie_id)))}</td><td class="m">${esc(subLabel(postById(x.subcategorie_id)))}</td><td><button class="ghost" data-delrule="${x.id}">Vergeet</button></td></tr>`).join('')}</tbody></table></details>`:''}</div>`;
 }
@@ -757,6 +808,8 @@ document.addEventListener('click',async e=>{
     else if(act==='addTx'){S.editTx='nieuw';S.delTx=null;render();setTimeout(()=>$('#e-cn')?.focus(),30)}
     else if(act==='txCancel'){S.editTx=null;S.delTx=null;render()}
     else if(act==='bgCancel'){S.bgEdit=null;S.bgDel=null;render()}
+    else if(act==='catCancel'){S.catEdit=null;S.catDel=null;render()}
+    else if(act==='catNew'){S.catEdit='nc';S.catDel=null;render();setTimeout(()=>$('#c-naam')?.focus(),30)}
     else if(act==='bgToggleHidden'){S.bgHidden=!S.bgHidden;render()}
     else if(act==='snapAsk'){S.snapM=$('#snapSel').value;S.snapAsk=true;render()}
     else if(act==='snapNo'){S.snapAsk=false;render()}
@@ -828,6 +881,42 @@ document.addEventListener('click',async e=>{
       if(id==='nieuw'){const{data,error}=await sb.from('begroting_kolommen').insert({naam:n,volgorde:(S.kol.at(-1)?.volgorde||0)+1}).select('id,naam,volgorde,created_at').single();if(error)throw error;S.kol.push(data);toast('Kolom toegevoegd. Pas met het potlood de bedragen aan die anders worden.')}
       else{const{error}=await sb.from('begroting_kolommen').update({naam:n}).eq('id',id);if(error)throw error;S.kol.find(k=>k.id===id).naam=n;toast('Opgeslagen.')}
       S.kEdit=null;render();
+    }catch(err){fout('Opslaan',err)}
+    return}
+  const ct=e.target.closest('[data-cattog]');if(ct){const id=ct.dataset.cattog;S.catOpen.has(id)?S.catOpen.delete(id):S.catOpen.add(id);render();return}
+  const ce=e.target.closest('[data-catedit]');if(ce){S.catEdit=ce.dataset.catedit;S.catDel=null;render();setTimeout(()=>($('#c-naam')||$('#s-naam'))?.focus(),30);return}
+  const cn=e.target.closest('[data-catnewsub]');if(cn){S.catEdit='ns:'+cn.dataset.catnewsub;S.catDel=null;render();setTimeout(()=>$('#s-naam')?.focus(),30);return}
+  const ca=e.target.closest('[data-catask]');if(ca){S.catDel=ca.dataset.catask;S.catEdit=null;render();return}
+  const cd=e.target.closest('[data-catdel]');if(cd){const k=cd.dataset.catdel,id=k.slice(2);
+    try{
+      if(k.startsWith('c:')){
+        for(const p of subsOf(id)){const{error}=await sb.from('subcategorieen').delete().eq('id',p.id);if(error)throw error}
+        const{error}=await sb.from('categorieen').delete().eq('id',id);if(error)throw error;
+        S.posts=S.posts.filter(p=>p.c!==id);S.cats=S.cats.filter(c=>c.id!==id);
+      }else{const{error}=await sb.from('subcategorieen').delete().eq('id',id);if(error)throw error;S.posts=S.posts.filter(p=>p.id!==id);S.rules=S.rules.filter(r=>r.subcategorie_id!==id)}
+      S.catDel=null;render();toast('Verwijderd.');
+    }catch(err){fout('Verwijderen',err)}
+    return}
+  const cs=e.target.closest('[data-catsave]');if(cs){const k=cs.dataset.catsave;
+    try{
+      if(k==='nc'||k.startsWith('c:')){
+        const n=$('#c-naam').value.trim();if(!n){toast('Geef de categorie een naam.');return}
+        const dub=catByName(n);
+        if(k==='nc'){if(dub){toast('Die categorie bestaat al.');return}const id=await ensureCat(n);S.catOpen.add(id);toast('Categorie toegevoegd.')}
+        else{const c=catById(k.slice(2));if(dub&&dub!==c){toast('Er is al een categorie met die naam.');return}
+          const{error}=await sb.from('categorieen').update({naam:n}).eq('id',c.id);if(error)throw error;c.naam=n;S.cats.sort((a,b)=>a.naam.localeCompare(b.naam));toast('Opgeslagen.')}
+      }else if(k.startsWith('ns:')){
+        const cid=k.slice(3),n=$('#s-naam').value.trim();if(!n){toast('Geef de subcategorie een naam.');return}
+        if(subIn(cid,n)){toast('Die subcategorie bestaat al.');return}
+        await ensureSub(catById(cid).naam,n);toast('Subcategorie toegevoegd.');
+      }else{
+        const p=postById(k.slice(2)),n=$('#s-naam').value.trim(),soort=$('#s-soort').value,cid=$('#s-cat').value;
+        if(!n){toast('Geef de subcategorie een naam.');return}
+        const dub=subIn(cid,n);if(dub&&dub!==p){toast('Die categorie heeft al een subcategorie met deze naam.');return}
+        const{error}=await sb.from('subcategorieen').update({naam:n,soort,categorie_id:cid}).eq('id',p.id);if(error)throw error;
+        p.n=n;p.role=soort;if(p.c!==cid){p.c=cid;S.catOpen.add(cid)}toast('Opgeslagen.');
+      }
+      S.catEdit=null;render();
     }catch(err){fout('Opslaan',err)}
     return}
   const te=e.target.closest('[data-txedit]');if(te){S.editTx=te.dataset.txedit;S.delTx=null;render();setTimeout(()=>$('#e-cn')?.focus(),30);return}
@@ -964,7 +1053,7 @@ document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.tar
 if(e.key==='Escape'&&!$('#menu').hidden){$('#menu').hidden=true;$('#menuBtn').setAttribute('aria-expanded','false');$('#menuBtn').focus()}});
 let laatsteLaad=Date.now();
 document.addEventListener('visibilitychange',()=>{
-  if(document.visibilityState!=='visible'||!S.ready||S.busy||S.pend.length||S.editTx||S.bgEdit||S.kEdit||S.mfaCode||S.mfaSetup)return;
+  if(document.visibilityState!=='visible'||!S.ready||S.busy||S.pend.length||S.editTx||S.bgEdit||S.kEdit||S.catEdit||S.mfaCode||S.mfaSetup)return;
   if(Date.now()-laatsteLaad<60000)return;
   laatsteLaad=Date.now();laad().then(render).catch(()=>{});
 });
