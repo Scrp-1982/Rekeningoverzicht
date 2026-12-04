@@ -116,7 +116,7 @@ html{scroll-padding-top:72px}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 {
-const VERSIE='2026-12-04.6';
+const VERSIE='2026-12-04.7';
 const SUPABASE_URL='https://ifumjocqapnpykkbvuql.supabase.co';
 const SUPABASE_KEY='sb_publishable_D0LYm97BaNzOBZmooCl3Gg_mMVId9-2';
 const FUNCTIE='afschrift-lezen';
@@ -148,7 +148,7 @@ const NOCAT='Zonder categorie';
 const DEF=['50+ Mobiel','ASR','Belastingdienst','Dela','DPG Media','Eigen Rekening','Eneco','Energiewacht','Essent','Hostnet','HVV Tubantia','Interpolis Zorg','KPN','Netflix','NH1816 verz','Postcodeloterij','Rabo kosten','Verzekering','Vitens','Vriendenkring','VW Lease','Ziggo'];
 
 const sb=window.supabase?window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY):null;
-const S={user:null,ready:false,mfaCode:false,factors:[],enroll:null,zeker:null,cats:[],posts:[],tx:[],rules:[],byM:{},year:NOW.getFullYear(),tm:TODAY.slice(0,7),tab:'overzicht',pend:[],shots:[],done:0,busy:false};
+const S={user:null,ready:false,mfaCode:false,mfaSetup:false,factors:[],enroll:null,zeker:null,cats:[],posts:[],tx:[],rules:[],byM:{},year:NOW.getFullYear(),tm:TODAY.slice(0,7),tab:'overzicht',pend:[],shots:[],done:0,busy:false};
 
 let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),4000)}
 const fout=(wat,e)=>toast(`${wat} lukte niet: ${e?.message||e||'onbekende fout'}`);
@@ -251,7 +251,8 @@ function analyse(){
 function renderBand(A){
   const b=$('#band');
   if(!S.user){b.innerHTML='<div class="big">Inloggen</div><p class="sub">Je vaste lasten en inkomsten per maand, op één plek.</p>';return}
-  if(S.mfaCode){b.innerHTML='<div class="big">Code invoeren</div><p class="sub">Tweestapsverificatie staat aan voor je account.</p>';return}
+  if(S.mfaCode){b.innerHTML='<div class="big">Code invoeren</div><p class="sub">Tweestapsverificatie is verplicht voor deze app.</p>';return}
+  if(S.mfaSetup){b.innerHTML='<div class="big">Tweestapsverificatie instellen</div><p class="sub">Voordat je je gegevens kunt zien, koppel je eenmalig een authenticator-app.</p>';return}
   if(!S.ready){b.innerHTML='<div class="big">Laden…</div>';return}
   if(!A.D){
     b.innerHTML=`<p class="lead">Aan de slag</p><div class="big">Wat gaat eruit en wat komt erin?</div>
@@ -381,19 +382,23 @@ function vCategorieen(A){
 
 /* ---------- account ---------- */
 async function laadFactors(){const{data}=await sb.auth.mfa.listFactors();S.factors=(data?.totp||[]).filter(f=>f.status==='verified')}
-function vAccount(){
-  let mfa;
-  if(S.factors.length)mfa=`<p>Tweestapsverificatie <strong>staat aan</strong>. Na je wachtwoord vraagt de app om de code uit je authenticator-app, en zonder die code geeft de database niets vrij.</p>
-    ${S.factors.map(f=>`<div class="row"><span class="tag">${esc(f.friendly_name||'Authenticator')}</span><button class="ghost" data-unenroll="${esc(f.id)}">${S.zeker===f.id?'Zeker weten? Klik nogmaals om uit te zetten':'Uitzetten'}</button></div>`).join('')}`;
-  else if(S.enroll)mfa=`<ol><li>Open je authenticator-app (bijvoorbeeld Google Authenticator, Microsoft Authenticator of je wachtwoordmanager) en scan deze QR-code.</li><li>Lukt scannen niet, voer dan deze sleutel handmatig in: <code>${esc(S.enroll.secret)}</code></li><li>Vul de code van 6 cijfers in die de app toont.</li></ol>
+function vEnroll(){
+  if(!S.enroll)return`<p>Je hebt een authenticator-app op je telefoon nodig, zoals Google Authenticator, Microsoft Authenticator of de app van je wachtwoordmanager.</p><button class="pri" data-act="enroll">QR-code tonen</button>`;
+  return`<ol><li>Open je authenticator-app en scan deze QR-code.</li><li>Lukt scannen niet, voer dan deze sleutel handmatig in: <code>${esc(S.enroll.secret)}</code></li><li>Vul de code van 6 cijfers in die de app toont.</li></ol>
     <img class="qr" src="${esc(S.enroll.qr)}" alt="QR-code voor je authenticator-app">
     <form class="row" id="enrollForm" style="margin-top:14px"><input class="code" id="enrollCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" aria-label="Code"><button class="pri" type="submit">Bevestigen</button><button class="ghost" type="button" data-act="enrollStop">Annuleren</button></form>
     <p class="err" id="enrollErr"></p>`;
-  else mfa=`<p>Met tweestapsverificatie heb je naast je wachtwoord ook een code uit een authenticator-app op je telefoon nodig. Iemand die alleen je wachtwoord kent, komt dan niet bij je gegevens.</p><button class="pri" data-act="enroll">Tweestapsverificatie instellen</button>`;
+}
+function vAccount(){
   return`<div class="sec"><h2>Account</h2><p class="hint">Ingelogd als ${esc(S.user?.email||'')}.</p></div>
-  <div class="sec" style="max-width:640px"><h2>Tweestapsverificatie</h2>${mfa}</div>
+  <div class="sec" style="max-width:640px"><h2>Tweestapsverificatie</h2>
+  <p>Tweestapsverificatie is verplicht en <strong>staat aan</strong>. Zonder de code uit je authenticator-app geeft de database niets vrij.</p>
+  ${S.factors.map(f=>`<p><span class="tag">${esc(f.friendly_name||'Authenticator')}</span></p>`).join('')}
+  <p class="hint">Nieuwe telefoon? Koppel hier eerst een extra authenticator, dan blijft je oude werken tot je hem niet meer nodig hebt. Ben je je telefoon kwijt, verwijder de koppeling dan in Supabase bij Authentication, Users, en stel hem opnieuw in.</p>
+  ${S.enroll?vEnroll():'<button data-act="enroll">Extra authenticator koppelen</button>'}</div>
   <div class="sec"><button data-act="logout">Uitloggen</button></div>`;
 }
+function vMfaSetup(){return`<div style="max-width:640px">${vEnroll()}<p style="margin-top:24px"><button class="ghost" data-act="logout">Uitloggen</button></p></div>`}
 function vMfaCode(){
   return`<form class="login" id="mfaForm"><h2>Code invoeren</h2><p class="hint">Open je authenticator-app en vul de code van 6 cijfers in.</p>
   <input class="code" id="mfaCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" aria-label="Code" autofocus>
@@ -415,7 +420,7 @@ function render(){
   $('#nav').hidden=!S.user;
   if(!sb){$('#view').innerHTML='<p class="err">De verbinding met Supabase kon niet geladen worden. Controleer je internet en herlaad de pagina.</p>';return}
   if(!S.user){renderBand(null);$('#view').innerHTML=vLogin();return}
-  if(S.mfaCode){$('#nav').hidden=true;renderBand(null);$('#view').innerHTML=vMfaCode();return}
+  if(S.mfaCode||S.mfaSetup){$('#nav').hidden=true;renderBand(null);$('#view').innerHTML=S.mfaCode?vMfaCode():vMfaSetup();return}
   const A=analyse();
   renderBand(A);
   for(const a of document.querySelectorAll('#tabs a'))a.dataset.tab===S.tab?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current');
@@ -541,14 +546,6 @@ document.addEventListener('click',async e=>{
     const{error}=await sb.from('categorieen').delete().eq('id',dc.dataset.delcat);
     if(error)return fout('Verwijderen',error);
     S.cats=S.cats.filter(c=>c.id!==dc.dataset.delcat);render();return}
-  const ue=e.target.closest('[data-unenroll]');if(ue){
-    const id=ue.dataset.unenroll;
-    if(S.zeker!==id){S.zeker=id;render();return}
-    S.zeker=null;
-    const{error}=await sb.auth.mfa.unenroll({factorId:id});
-    if(error)return fout('Uitzetten',error);
-    await sb.auth.refreshSession().catch(()=>{});
-    await laadFactors();render();toast('Tweestapsverificatie staat uit.');return}
   const dr=e.target.closest('[data-delrule]');if(dr){
     const{error}=await sb.from('herkenning').delete().eq('id',dr.dataset.delrule);
     if(error)return fout('Vergeten',error);
@@ -620,7 +617,9 @@ document.addEventListener('submit',async e=>{
     if(code.length!==6){err.textContent='Vul de 6 cijfers uit je authenticator-app in.';return}
     const{error}=await sb.auth.mfa.challengeAndVerify({factorId:S.enroll.id,code});
     if(error){err.textContent='Die code klopt niet of is verlopen. Probeer de volgende code.';return}
-    S.enroll=null;await laadFactors();render();toast('Tweestapsverificatie staat aan.');
+    S.enroll=null;toast('Authenticator gekoppeld.');
+    if(S.mfaSetup){await sb.auth.refreshSession().catch(()=>{});window.naSessie(S.user);return}
+    await laadFactors();render();
     return;
   }
   if(e.target.id==='addPost'){
@@ -643,8 +642,13 @@ if(sb){
   let geladenVoor=null;
   async function naSessie(u){
     const{data:al}=await sb.auth.mfa.getAuthenticatorAssuranceLevel();
-    if(al&&al.nextLevel==='aal2'&&al.currentLevel!=='aal2'){S.mfaCode=true;S.ready=false;render();setTimeout(()=>$('#mfaCode')?.focus(),50);return}
-    S.mfaCode=false;
+    if(!al||al.currentLevel!=='aal2'){
+      S.ready=false;
+      if(al&&al.nextLevel==='aal2'){S.mfaCode=true;S.mfaSetup=false;render();setTimeout(()=>$('#mfaCode')?.focus(),50)}
+      else{S.mfaCode=false;S.mfaSetup=true;render()}
+      return;
+    }
+    S.mfaCode=false;S.mfaSetup=false;
     if(geladenVoor===u.id){render();return}
     geladenVoor=u.id;S.ready=false;render();
     await laad();await laadFactors().catch(()=>{});render();
@@ -653,7 +657,7 @@ if(sb){
   sb.auth.onAuthStateChange((_ev,session)=>{
     const u=session?.user||null;
     S.user=u;
-    if(!u){S.ready=false;S.mfaCode=false;geladenVoor=null;S.tx=[];S.posts=[];S.cats=[];S.rules=[];S.pend=[];S.factors=[];S.enroll=null;indexTx();render();return}
+    if(!u){S.ready=false;S.mfaCode=false;S.mfaSetup=false;geladenVoor=null;S.tx=[];S.posts=[];S.cats=[];S.rules=[];S.pend=[];S.factors=[];S.enroll=null;indexTx();render();return}
     setTimeout(()=>naSessie(u).catch(e=>{fout('Inloggen',e);render()}),0);
   });
 }
