@@ -75,7 +75,12 @@ button.icon{min-height:40px;width:40px;padding:0;border-color:transparent;backgr
 button.icon:hover{background:var(--soft);color:var(--ink)}
 button.danger{background:var(--neg);border-color:var(--neg);color:#fff}
 tr.confirm td{background:light-dark(#fff1ee,#2a1714)}tr.edit td{background:var(--soft)}
-.tx td{height:52px}
+.tx td{height:auto}
+.txv .bh{align-items:center;margin-bottom:8px}.txv .bh h2{font-size:20px;margin:0}.txv .bh-a{align-items:center}.txv #monthSel{min-height:34px;padding:4px 8px;font-size:15px}
+.tx td{padding:3px 8px;font-size:14px}.tx th{padding:3px 8px;font-size:12px}
+.tx tfoot td{padding:5px 8px;font-size:14px}.tx tfoot tr:first-child td{border-top:1px solid var(--ink)}
+.tx button.icon{width:28px;min-height:28px}.tx button.icon svg{width:16px;height:16px}
+.tx tr.edit td{padding:6px 8px}.tx tr.edit input{min-height:36px;padding:5px 8px}
 .bg{table-layout:fixed}.bg col.c-o{width:240px}.bg col.c-n{width:112px}.bg col.c-a{width:76px}
 .laatst{display:flex;flex-wrap:wrap;gap:8px 40px;margin:10px 0 14px;padding:12px 16px;border-radius:10px;background:var(--soft)}.laatst small{display:block;font-size:13px;color:var(--mut)}.laatst strong{font-size:17px}
 .snap{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin-top:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font-size:15px;color:var(--ink)}
@@ -88,7 +93,15 @@ tr.confirm td{background:light-dark(#fff1ee,#2a1714)}tr.edit td{background:var(-
 .bg td{height:auto;padding:5px 8px;font-size:15px}.bg th{padding:5px 8px}.bg .chg{font-weight:600}
 .bg button.icon{width:32px;min-height:32px}.bg .acts button{margin-left:0}
 .bg tfoot td{padding-top:7px;padding-bottom:7px}
-.bgv .sec{margin-bottom:22px}.bgv .sec>.row button,.bgv .kbar>button,.bgv .snap button{min-height:34px;font-size:14px;padding:0 12px}.bgv .snap select{min-height:34px;padding:4px 8px}.bgv h2{font-size:19px}.bgv .hint{margin-bottom:8px}
+.bgv .sec{margin-bottom:14px}
+.bh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:2px}
+.bgv .bh h2{font-size:16px;margin:0}.bh-a{display:flex;gap:12px}
+button.link{all:unset;cursor:pointer;color:var(--acc);font-size:14px;font-weight:500;padding:4px 0}button.link:hover{text-decoration:underline}button.link:focus-visible{outline:2px solid var(--coral)}
+.bgv .bg td{padding:3px 8px;font-size:14px}.bgv .bg th{padding:3px 8px;font-size:12px}
+.bgv .bg tfoot td{padding:4px 8px;font-size:14px}.bgv .bg tfoot tr:first-child td{border-top:1px solid var(--ink)}
+.bgv .tot td{padding:4px 8px}.bgv .tot tr.mb td{font-size:17px;padding-top:8px}
+.bgv .bg button.icon{width:28px;min-height:28px}.bgv .bg button.icon svg{width:16px;height:16px}
+.bgv > .sec:first-child h2{font-size:20px}.bgv .sec>.row button,.bgv .kbar>button,.bgv .snap button{min-height:34px;font-size:14px;padding:0 12px}.bgv .snap select{min-height:34px;padding:4px 8px}.bgv h2{font-size:19px}.bgv .hint{margin-bottom:8px}
 .bg tr.edit td{padding:6px 8px}.bg tr.edit input{min-height:36px;padding:5px 8px}
 .bg tr.edit td:first-child{width:auto}
 .tot td{border-bottom:0}.tot tr.mb td{font:700 20px/1.3 "Inter Tight",sans-serif;border-top:2px solid var(--ink);padding-top:12px}
@@ -96,7 +109,7 @@ tr.confirm td{background:light-dark(#fff1ee,#2a1714)}tr.edit td{background:var(-
  .bg tr.edit,.bg tr.confirm{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;padding:10px 6px}.bg tr.edit td,.bg tr.confirm td{height:auto;text-align:left;border:0}}
 @media(max-width:600px){
  .tx thead{display:none}
- .tx tbody tr{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"cat amt" "sub amt" "date acts";column-gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+ .tx tbody tr{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"cat amt" "sub amt" "date acts";column-gap:12px;padding:5px 0;border-bottom:1px solid var(--line)}
  .tx tbody td{height:auto;border:0;padding:1px 0}
  .tx tbody tr:not(.edit):not(.confirm) td:nth-child(1){grid-area:date;font-size:13px;color:var(--mut);align-self:center}
  .tx tbody tr:not(.edit):not(.confirm) td:nth-child(2){grid-area:cat;font-weight:600}
@@ -180,7 +193,7 @@ html{scroll-padding-top:72px}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 {
-const VERSIE='2026-12-04.30';
+const VERSIE='2026-12-04.32';
 const SUPABASE_URL='https://ifumjocqapnpykkbvuql.supabase.co';
 const SUPABASE_KEY='sb_publishable_D0LYm97BaNzOBZmooCl3Gg_mMVId9-2';
 const FUNCTIE='afschrift-lezen';
@@ -458,13 +471,12 @@ function vTransacties(){
   const ins=sum(tel.filter(t=>t.a>0).map(t=>t.a)),outs=sum(tel.filter(t=>t.a<0).map(t=>t.a));
   const[y,m]=S.tm.split('-');
   const nieuw=S.editTx==='nieuw'?txEdit({id:'nieuw',d:S.tm===TODAY.slice(0,7)?TODAY:`${y}-${m}-01`,a:NaN,p:null},true):'';
-  return`<div class="sec"><div class="row" style="justify-content:space-between"><h2>Transacties</h2><select id="monthSel" style="width:auto">${ms.map(k=>{const[y,m]=k.split('-');return`<option value="${k}" ${k===S.tm?'selected':''}>${MF[+m-1]} ${y}</option>`}).join('')}</select></div>
-  <p class="hint">Tik op het potlood om een regel te bewerken, of op de prullenbak om hem te verwijderen.</p>
+  return`<div class="sec txv"><div class="bh"><h2>Transacties</h2><span class="bh-a">${S.editTx==='nieuw'?'':'<button class="link" data-act="addTx">+ Regel toevoegen</button>'}<select id="monthSel" style="width:auto">${ms.map(k=>{const[y,m]=k.split('-');return`<option value="${k}" ${k===S.tm?'selected':''}>${MF[+m-1]} ${y}</option>`}).join('')}</select></div>
   ${lists()}
   ${items.length||nieuw?`<table class="tx"><thead><tr><th>Datum</th><th>Categorie</th><th>Subcategorie</th><th class="num">Bedrag</th><th></th></tr></thead><tbody>
   ${nieuw}${items.map(t=>S.editTx===t.id?txEdit(t,false):txRow(t)).join('')}
   </tbody><tfoot><tr><td colspan="3">In ${esc(eur(ins))} · uit ${esc(eur(-outs))}</td><td class="num ${ins+outs<0?'n':'p'}">${esc(eur(r2(ins+outs)))}</td><td></td></tr></tfoot></table>`:'<p class="hint">Geen transacties in deze maand.</p>'}
-  ${S.editTx==='nieuw'?'':'<div class="row" style="margin-top:14px"><button data-act="addTx">Regel toevoegen</button></div>'}</div>`;
+  </div>`;
 }
 
 /* ---------- begroting ---------- */
@@ -513,12 +525,13 @@ function bgBlok(blok,rows,auto,hint){
   const zicht=rows.filter(r=>!r.verborgen),verb=rows.filter(r=>r.verborgen),T=tot(rows);
   const nieuw=S.bgEdit==='nieuw:'+blok?bgRow({key:'nieuw:'+blok,b:{bedrag_nu:null},vs:vals(null,0),oms:''},false).replace('value="NaN"','value=""'):'';
   const[hTxt,hExtra]=String(hint).split('<div class="snap');
-  return`<div class="sec"><h2>${BLOK[blok]}</h2><p class="hint">${hTxt}</p>${hExtra?'<div class="snap'+hExtra:''}
+  const acties=`${verb.length?`<button class="link" data-act="bgToggleHidden">${S.bgHidden?'Verborgen regels verbergen':`${verb.length} verborgen`}</button>`:''}${S.bgEdit==='nieuw:'+blok?'':`<button class="link" data-bgadd="${blok}">+ Regel toevoegen</button>`}`;
+  return`<div class="sec"><div class="bh"><h2>${BLOK[blok]}</h2><span class="bh-a">${acties}</span></div>${hExtra?'<div class="snap'+hExtra:''}
   <div class="scroll"><table class="bg" ${tblW()}>${colgroup()}${head()}<tbody>
   ${zicht.map(r=>bgRow(r,auto&&r.sub)).join('')}${nieuw}
   ${S.bgHidden?verb.map(r=>bgRow(r,true)).join(''):''}
   </tbody><tfoot><tr><td>Subtotaal</td>${T.map(v=>`<td class="num${kl(v)}">${esc(eur(v))}</td>`).join('')}<td></td></tr></tfoot></table></div>
-  <div class="row" style="margin-top:10px">${S.bgEdit==='nieuw:'+blok?'':`<button data-bgadd="${blok}">Regel toevoegen</button>`}${verb.length?`<button class="ghost" data-act="bgToggleHidden">${S.bgHidden?'Verborgen regels verbergen':`${verb.length} verborgen ${verb.length===1?'regel':'regels'} tonen`}</button>`:''}</div></div>`;
+  </div>`;
 }
 function kolBalk(){
   const chips=S.kol.map(k=>{
@@ -532,8 +545,8 @@ function vBegroting(A){
   if(S.begFout)return`<div class="empty"><h2>Begroting nog niet beschikbaar</h2><p>Voer eerst <code>06_begroting.sql</code>, <code>07_kolommen.sql</code> en <code>08_momentopname.sql</code> uit in de SQL Editor van Supabase en herlaad de app.</p></div>`;
   const b1=[...begVast(A),...begEigen('vast')],b2=begEigen('eigen'),b3=begEigen('inkomsten');
   const T1=tot(b1),T2=tot(b2),T3=tot(b3),TT=T1.map((v,i)=>r2(v+T2[i])),MB=T3.map((v,i)=>r2(v+TT[i]));
-  return`<div class="sec"><h2>Begroting</h2><p class="hint">Bedragen per maand. Een min (rood) is geld dat eruit gaat, een plus (groen) is geld dat binnenkomt of dat je terugkrijgt. Elke kolom neemt de bedragen over van de kolom ervoor; wat je in een kolom aanpast, staat vetgedrukt.</p>${kolBalk()}</div>
-  ${bgBlok('vast',b1,true,'Kies een maand en klik op Overnemen om de afschrijvingen van die maand over te nemen. Daarna blijven de bedragen staan tot je dat opnieuw doet. Met het potlood pas je een bedrag aan, of voeg je zelf een vaste last toe die niet van deze rekening gaat.'+snapBalk(A))}
+  return`<div class="sec"><h2>Begroting</h2><p class="hint">Bedragen per maand. Een min (rood) is geld dat eruit gaat, een plus (groen) is geld dat binnenkomt of dat je terugkrijgt. Elke kolom neemt de bedragen over van de kolom ervoor; wat je in een kolom aanpast, staat vetgedrukt. De vaste lasten neem je over uit een maand naar keuze; daarna blijven ze staan tot je dat opnieuw doet.</p>${kolBalk()}</div>
+  ${bgBlok('vast',b1,true,''+snapBalk(A))}
   ${bgBlok('eigen',b2,false,'Sparen, budgetten en verrekeningen, zoals Boodschappen of Sparen zomervakantie.')}
   <div class="sec"><div class="scroll"><table class="bg tot" ${tblW()}>${colgroup()}<tbody>
   <tr><td><strong>Totaal blok 1 en 2</strong></td>${TT.map(v=>`<td class="num${kl(v)}"><strong>${esc(eur(v))}</strong></td>`).join('')}<td></td></tr>
