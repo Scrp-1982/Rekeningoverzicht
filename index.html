@@ -161,7 +161,7 @@ html{scroll-padding-top:72px}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 {
-const VERSIE='2026-12-04.22';
+const VERSIE='2026-12-04.23';
 const SUPABASE_URL='https://ifumjocqapnpykkbvuql.supabase.co';
 const SUPABASE_KEY='sb_publishable_D0LYm97BaNzOBZmooCl3Gg_mMVId9-2';
 const FUNCTIE='afschrift-lezen';
@@ -244,8 +244,13 @@ function matchRule(o){
 async function ensureCat(naam){
   naam=String(naam||'').trim();if(!naam)return null;
   const ex=catByName(naam);if(ex)return ex.id;
-  const{data,error}=await sb.from('categorieen').insert({naam}).select('id,naam').single();
-  if(error)throw error;S.cats.push(data);S.cats.sort((a,b)=>a.naam.localeCompare(b.naam));return data.id;
+  let{data,error}=await sb.from('categorieen').insert({naam}).select('id,naam').single();
+  if(error&&error.code==='23505'){
+    // bestaat al in de database (bijvoorbeeld aangemaakt op een ander apparaat): ophalen
+    const r=await sb.from('categorieen').select('id,naam');if(r.error)throw r.error;
+    data=r.data.find(c=>lc(c.naam)===lc(naam));if(!data)throw error;error=null;
+  }
+  if(error)throw error;if(!catById(data.id))S.cats.push(data);S.cats.sort((a,b)=>a.naam.localeCompare(b.naam));return data.id;
 }
 // categorie (hoofd) + subcategorie: zoekt of maakt aan. Lege subcategorie = "Algemeen".
 async function ensureSub(catNaam,subNaam){
@@ -254,8 +259,12 @@ async function ensureSub(catNaam,subNaam){
   const naam=String(subNaam||'').trim()||ALG;
   let p=subIn(cid,naam);
   if(!p){
-    const{data,error}=await sb.from('subcategorieen').insert({naam,categorie_id:cid,soort:/eigen rekening/i.test(catNaam)?'eigen':'vast'}).select().single();
-    if(error)throw error;p=mapPost(data);S.posts.push(p);
+    let{data,error}=await sb.from('subcategorieen').insert({naam,categorie_id:cid,soort:/eigen rekening/i.test(catNaam)?'eigen':'vast'}).select().single();
+    if(error&&error.code==='23505'){
+      const r=await sb.from('subcategorieen').select('id,naam,categorie_id,soort,frequentie,vast_bedrag').eq('categorie_id',cid);if(r.error)throw r.error;
+      data=r.data.find(x=>lc(x.naam)===lc(naam));if(!data)throw error;error=null;
+    }
+    if(error)throw error;p=postById(data.id)||mapPost(data);if(!postById(p.id))S.posts.push(p);
   }
   return p;
 }
@@ -757,6 +766,12 @@ document.addEventListener('drop',e=>{const d=e.target.closest?.('#drop');if(d){e
 document.addEventListener('paste',e=>{if(!S.user)return;const fs=[...(e.clipboardData?.files||[])];if(fs.some(f=>f.type.startsWith('image/'))){e.preventDefault();addShots(fs)}});
 document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches?.('[data-grp]')){e.preventDefault();e.target.click();return}
 if(e.key==='Escape'&&!$('#menu').hidden){$('#menu').hidden=true;$('#menuBtn').setAttribute('aria-expanded','false');$('#menuBtn').focus()}});
+let laatsteLaad=Date.now();
+document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState!=='visible'||!S.ready||S.busy||S.pend.length||S.editTx||S.mfaCode||S.mfaSetup)return;
+  if(Date.now()-laatsteLaad<60000)return;
+  laatsteLaad=Date.now();laad().then(render).catch(()=>{});
+});
 window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(TABS.includes(h)&&h!==S.tab){S.tab=h;render()}});
 
 /* ---------- start ---------- */
